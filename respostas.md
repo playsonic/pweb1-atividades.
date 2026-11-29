@@ -116,3 +116,41 @@ Olá, Ana! Bem-vindo à Biblioteca do Campus.
 
 1. A URL `/produtos/abc` (ou `/livros/abc`) devolve erro `404 Not Found` porque a rota possui uma restrição de expressão regular que exige que o parâmetro `{id}` seja composto exclusivamente por dígitos numéricos (`0-9`). Esse comportamento é causado pelo método encadeado `->whereNumber('id')` no final da definição da rota (que aplica internamente a regra regex `[0-9]+`). Como `"abc"` contém letras e não corresponde ao padrão esperado, o roteador do Laravel ignora essa rota e, por não encontrar nenhuma outra rota cadastrada que aceite esse caminho, retorna `404 Not Found`.
 2. O ponto de interrogação ao final do nome do parâmetro (`{nome?}`) transforma o parâmetro de obrigatório para opcional, permitindo que tanto `/saudacao` quanto `/saudacao/Ana` sejam aceitos pela mesma rota, sem o `?`, acessar `/saudacao` sem um segundo segmento na URL geraria um erro `404 Not Found`. Porém, se você remover o valor padrão `= 'visitante'` da assinatura da função (`function (string $nome)`) e acessar `/saudacao` vazio, o Laravel chamará a função anônima sem passar nenhum argumento, fazendo o PHP disparar a exceção fatal `ArgumentCountError` (*"Too few arguments to function, 0 passed and exactly 1 expected"*) e retornar um erro `500 Internal Server Error`.
+
+---
+
+## R03: Rotas nomeadas, redirecionamento e 404 próprio
+
+### Saída do curl
+
+```
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.5.13
+Cache-Control: no-cache, private
+Date: Sun, 29 Nov 2026 22:48:08 GMT
+Location: /
+Content-Type: text/html; charset=utf-8
+Set-Cookie: XSRF-TOKEN=eyJpdiI6InhZa011NGpmR0d1YVNKUFg5NFVVMEE9PSIsInZhbHVlIjoiTnc4M3B6eVptRU9nWGMzclROb0F5Yk9aQlNZT0dxZUJaaWNraGIrbmJMdjZWdll4Y2lGUVJUOEZOdFZtNU0yNHhDY3pzd3BzTjd5TDQ0SExzeGRNVkNzdGhZaW1OYmI4bm8zdDNFdFh3dzR4UG42ejU2dzJZMTJyV1F0aEp2OTEiLCJtYWMiOiI0MGJlOWIwMGQ3ZWUxNWJiMjBhMWZiMGNhMTFiMGZmYWZkMDk4OGQwNjAxZTQ1MTVjNzgwNmNjNWE4MDY1NmY2IiwidGFnIjoiIn0%3D; expires=Mon, 30 Nov 2026 00:48:08 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6IlpoUE16M1crb1FWbHZFeURvbnR2SEE9PSIsInZhbHVlIjoiV2pCQnVhcUF2bnVHK08wdVlOTHhGWkdBcnRGOXBvVkcwa3AzbC9VTlFXdk5aa2tha3cvMVJndURuY0ttZXBscHpzcE9wU3g1MVlRSHhQWnFGQk4zVVZUWG1yaXFJaW1Kd3ZhZXVLajdJYXk5WE9lSWJRbWNDSi9JWVA5ZVdJRUwiLCJtYWMiOiIzZmQwMTlkNmM1N2Q4NjdlZGZmOTdhMDkyY2NlMGM4ZGM3NTQzODA2NmQwMDRmZDFjNjRhNmM0MTg2NTQ4OTM3IiwidGFnIjoiIn0%3D; expires=Mon, 30 Nov 2026 00:48:08 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='/'" />
+
+        <title>Redirecting to /</title>
+    </head>
+    <body>
+        Redirecting to <a href="/">/</a>.
+    </body>
+</html>
+```
+
+### Registro do que aconteceu no Passo 5 (/sobre → /quem-somos): 
+Ao alterar a URI da rota de /sobre para /quem-somos mantendo ->name('sobre') e recarregar a página /contato, o helper {{ route('sobre') }} no Blade resolveu automaticamente o novo endereço e gerou o link <a href="[http://127.0.0.1:8000/quem-somos](http://127.0.0.1:8000/quem-somos)">Sobre o sistema</a> sem exigir nenhuma alteração no arquivo contato.blade.php. Ao clicar no link, o navegador abriu diretamente [http://127.0.0.1:8000/quem-somos](http://127.0.0.1:8000/quem-somos) exibindo o texto "Sistema de Gestão da Biblioteca do Campus", demonstrando que o uso de rotas nomeadas desacopla os links das views em relação às URLs definidas em routes/web.php (enquanto tentar acessar a antiga URL /sobre diretamente passou a cair na rota fallback com status 404 Not Found).
+
+1. Na saída de /inicio, o status retornado é 302 Found (redirecionamento temporário) e o cabeçalho que indica o destino para onde o navegador deve ir é o Location (Location: [http://127.0.0.1:8000](http://127.0.0.1:8000)). Vimos esse mesmo mecanismo na Aula 01 ao estudar o funcionamento do protocolo HTTP (ciclo requisição/resposta e códigos de status da família 3xx, como no padrão Post/Redirect/Get com header('Location: ...') em PHP puro, em que o servidor responde com status de redirecionamento e o cabeçalho Location faz o cliente disparar automaticamente uma nova requisição GET para a nova URL).
+2. O link continuou funcionando porque na view contato.blade.php ele não foi escrito com o caminho fixo (hardcoded) /sobre, mas sim utilizando o helper {{ route('sobre') }}, que referencia a rota pelo seu nome interno (->name('sobre')). Como o nome da rota permaneceu 'sobre' mesmo após a alteração da URI de /sobre para /quem-somos em routes/web.php, o Laravel resolveu dinamicamente o novo endereço correspondente a esse identificador e atualizou o atributo href da tag <a> automaticamente.
