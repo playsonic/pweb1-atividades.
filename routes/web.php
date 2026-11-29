@@ -3,16 +3,9 @@
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
-});
-
-
-// Rota inicial (equivalente a ?pagina=home — listagem de Alunos e Professores)
-Route::get('/', function () {
     return view('home');
 });
 
-// Rotas que devolvem texto (conforme solicitado na Atividade 01)
 Route::get('/sobre', function () {
     return 'Sistema de Gestão da Biblioteca do Campus';
 });
@@ -21,7 +14,6 @@ Route::get('/status', function () {
     return 'Acervo da Biblioteca do Campus ativo e disponível para consultas.';
 });
 
-// Rotas que devolvem views baseadas nas páginas do sistema original
 Route::get('/livros', function () {
     return view('livros');
 });
@@ -36,4 +28,16 @@ Route::get('/alugar', function () {
 
 Route::get('/contato', function () {
     return view('contato');
+});
+
+Route::get('/livros/{id}', function (int $id) {
+    return "Detalhes do livro número {$id} do acervo";
+})->whereNumber('id');
+
+Route::get('/membros/{matricula}', function (string $matricula) {
+    return "Perfil do membro da biblioteca — Matrícula: {$matricula}";
+})->whereNumber('matricula');
+
+Route::get('/saudacao/{nome?}', function (string $nome = 'visitante') {
+    return "Olá, {$nome}! Bem-vindo à Biblioteca do Campus.";
 });
