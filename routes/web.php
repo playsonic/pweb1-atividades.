@@ -30,6 +30,7 @@ Route::get('/contato', function () {
     return view('contato');
 })->name('contato');
 
+
 Route::get('/livros/{id}', function (int $id) {
     return "Detalhes do livro número {$id} do acervo";
 })->whereNumber('id');
@@ -42,8 +43,13 @@ Route::get('/saudacao/{nome?}', function (string $nome = 'visitante') {
     return "Olá, {$nome}! Bem-vindo à Biblioteca do Campus.";
 });
 
+
 Route::redirect('/inicio', '/');
 
-Route::fallback(function () {
+Route::post('/mensagem', function () {
+    return 'Mensagem recebida';
+});
+
+ Route::fallback(function () {
     return response('Essa página não existe no sistema da Biblioteca do Campus.', 404);
 });
