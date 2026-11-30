@@ -507,8 +507,13 @@ Set-Cookie: laravel-session=eyJpdiI6ImxJTU1PdHpHNFBSaEFJTGJKZ1NTVnc9PSIsInZhbHVl
 
 ## R09: Formulário com validação
 
-1. 
-2. 
+![Tela de Cadastro Verificalçao 1](Docs/cadastrar_vazio)
+![Tela de Cadastro Verificalçao 2](Docs/cadastrar_abv)
+![Tela de Cadastro](Docs/cadastrar.png)
+
+1. Quando $request->validate() falha, o próprio Laravel (pelo fluxo de exceção de validação e middleware de sessão) salva automaticamente os dados enviados na sessão temporária (flash data, válida apenas para a próxima requisição) e redireciona de volta ao formulário. Na view (create.blade.php), o helper old('campo') dentro do atributo value dos <input> recupera esses valores da sessão e preenche os campos novamente.
+2. Para seguir o padrão PRG (Post/Redirect/Get) e impedir cadastros duplicados. Se o store retornasse uma view diretamente, a última requisição do navegador continuaria sendo o POST /livros; se o usuário apertasse F5, o navegador reenviaria o formulário e cadastraria o mesmo livro novamente. Com o redirecionamento, o navegador executa um GET /livros limpo, permitindo atualizar a página livremente sem reenviar dados.
+3. Sim, os itens cadastrados continuam lá se você reabrir o mesmo navegador dentro do prazo da sessão, pois o Laravel grava esses dados no servidor e mantém o cookie `laravel-session` válido pelo tempo configurado (`SESSION_LIFETIME=120` minutos, sem expirar imediatamente ao fechar a janela por padrão). No entanto, esse armazenamento não é permanente: como fica vinculado à sessão daquele navegador específico, os registros se perdem quando a sessão expira, ao limpar os cookies, ao abrir uma aba anônima ou ao acessar o sistema por outro navegador ou dispositivo. Nas próximas aulas, essa limitação será resolvida com a persistência definitiva em banco de dados (como SQLite ou MySQL), criando uma tabela própria (`livros`) por meio de *Migrations* e salvando e consultando os dados de forma permanente utilizando o Eloquent ORM.
 
 ---
 

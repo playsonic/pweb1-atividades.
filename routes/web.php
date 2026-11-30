@@ -13,17 +13,11 @@ Route::get('/status', function () {
 });
 
 Route::get('/livros', [LivroController::class, 'index'])->name('livros.index');
+Route::get('/livros/create', [LivroController::class, 'create'])->name('livros.create');
+Route::post('/livros', [LivroController::class, 'store'])->name('livros.store');
 Route::get('/livros/{id}', [LivroController::class, 'show'])
     ->whereNumber('id')
     ->name('livros.show');
-
-Route::get('/cadastro', function () {
-    return view('cadastro');
-})->name('cadastro');
-
-Route::get('/alugar', function () {
-    return view('alugar');
-})->name('alugar');
 
 Route::get('/membros/{matricula}', function (string $matricula) {
     return "Perfil do membro da biblioteca — Matrícula: {$matricula}";

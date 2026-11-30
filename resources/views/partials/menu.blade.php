@@ -3,6 +3,7 @@
     <nav>
         <a href="{{ route('inicio') }}">Início</a>
         <a href="{{ route('livros.index') }}">Acervo de Livros</a>
+        <a href="{{ route('livros.create') }}">Cadastrar Livro</a>
         <a href="{{ route('sobre') }}">Sobre</a>
         <a href="{{ route('contato') }}">Contato</a>
     </nav>

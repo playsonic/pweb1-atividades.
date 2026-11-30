@@ -10,11 +10,15 @@
     @include('partials.menu')
 
     <main>
+        @if (session('sucesso'))
+            <p class="sucesso">{{ session('sucesso') }}</p>
+        @endif
+
         @yield('conteudo')
     </main>
 
     <footer>
-        Programação Web I | IFCE Campus Boa Viagem — Sistema de Gestão da Biblioteca do Campus
+        <p>Sistema de Biblioteca do Campus &copy; {{ date('Y') }}</p>
     </footer>
 </body>
 </html>
