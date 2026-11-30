@@ -12,25 +12,31 @@
                 <th>Título</th>
                 <th>Autor</th>
                 <th>Ano</th>
-                <th>Observação</th>
+                <th>Formato (Polimorfismo)</th>
+                <th>Destaque</th>
+                <th>Ações</th>
             </tr>
         </thead>
         <tbody>
             @forelse ($livros as $livro)
                 <tr>
-                    <td>{{ $livro['isbn'] }}</td>
-                    <td>{{ $livro['titulo'] }}</td>
-                    <td>{{ $livro['autor'] }}</td>
-                    <td>{{ $livro['ano'] }}</td>
+                    <td>{{ $livro->getIsbn() }}</td>
+                    <td>{{ $livro->getTitulo() }}</td>
+                    <td>{{ $livro->getAutor() }}</td>
+                    <td>{{ $livro->getAno() }}</td>
+                    <td>{{ $livro->getFormato() }}</td>
                     <td>
-                        @if ($livro['ano'] >= 2023)
-                            <span class="destaque">Destaque</span>
+                        @if ($livro->getAno() >= 2023)
+                            <span class="destaque">Recente</span>
                         @endif
+                    </td>
+                    <td>
+                        <a href="{{ route('livros.show', $livro->getId()) }}">Detalhes</a>
                     </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5">Nenhum livro cadastrado no acervo.</td>
+                    <td colspan="7">Nenhum livro cadastrado no acervo.</td>
                 </tr>
             @endforelse
         </tbody>
