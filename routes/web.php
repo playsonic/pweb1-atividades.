@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 
-
 Route::get('/', function () {
     return view('home');
 })->name('inicio');
@@ -20,8 +19,16 @@ Route::get('/status', function () {
 });
 
 Route::get('/livros', function () {
-    return view('livros');
-})->name('livros');
+    $livros = [
+        ['isbn' => '978-1', 'titulo' => 'Aprenda PHP', 'autor' => 'João Dev', 'ano' => 2023],
+        ['isbn' => '978-2', 'titulo' => 'Banco de Dados', 'autor' => 'Maria Silva', 'ano' => 2021],
+        ['isbn' => '978-3', 'titulo' => 'Raspberry Pi', 'autor' => 'Carlos Silva', 'ano' => 2019],
+        ['isbn' => '978-6', 'titulo' => 'Python para Iniciantes', 'autor' => 'Wilson Oliveira', 'ano' => 2022],
+        ['isbn' => '978-7', 'titulo' => 'Banco de Dados 2', 'autor' => 'Maria Silva', 'ano' => 2025],
+    ];
+
+    return view('livros.index', ['livros' => $livros]);
+})->name('livros.index');
 
 Route::get('/cadastro', function () {
     return view('cadastro');
@@ -30,7 +37,6 @@ Route::get('/cadastro', function () {
 Route::get('/alugar', function () {
     return view('alugar');
 })->name('alugar');
-
 
 Route::get('/livros/{id}', function (int $id) {
     return "Detalhes do livro número {$id} do acervo";
@@ -43,7 +49,6 @@ Route::get('/membros/{matricula}', function (string $matricula) {
 Route::get('/saudacao/{nome?}', function (string $nome = 'visitante') {
     return "Olá, {$nome}! Bem-vindo à Biblioteca do Campus.";
 });
-
 
 Route::redirect('/inicio', '/');
 

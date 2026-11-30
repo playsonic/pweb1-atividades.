@@ -155,6 +155,8 @@ Ao alterar a URI da rota de /sobre para /quem-somos mantendo ->name('sobre') e r
 1. Na saída de /inicio, o status retornado é 302 Found (redirecionamento temporário) e o cabeçalho que indica o destino para onde o navegador deve ir é o Location (Location: [http://127.0.0.1:8000](http://127.0.0.1:8000)). Vimos esse mesmo mecanismo na Aula 01 ao estudar o funcionamento do protocolo HTTP (ciclo requisição/resposta e códigos de status da família 3xx, como no padrão Post/Redirect/Get com header('Location: ...') em PHP puro, em que o servidor responde com status de redirecionamento e o cabeçalho Location faz o cliente disparar automaticamente uma nova requisição GET para a nova URL).
 2. O link continuou funcionando porque na view contato.blade.php ele não foi escrito com o caminho fixo (hardcoded) /sobre, mas sim utilizando o helper {{ route('sobre') }}, que referencia a rota pelo seu nome interno (->name('sobre')). Como o nome da rota permaneceu 'sobre' mesmo após a alteração da URI de /sobre para /quem-somos em routes/web.php, o Laravel resolveu dinamicamente o novo endereço correspondente a esse identificador e atualizou o atributo href da tag <a> automaticamente.
 
+---
+
 ## R04: Verbos HTTP e os erros 405 e 419
 
 ### Saída do Erro
@@ -225,6 +227,8 @@ Set-Cookie: laravel-session=eyJpdiI6ImYzZTZybVZjUVVhZVFacW95WUVib1E9PSIsInZhbHVl
 aula anterior tem relação com ela?" mas se for a relação com o cookie seria essa proteção é o XSRF-TOKEN (em conjunto com o cookie laravel_session, que identifica a sessão do usuário no servidor onde o token original fica armazenado para comparação).
 2. Um formulário criado dentro de uma view Blade da própria aplicação passa por essa verificação ao incluir a diretiva @csrf dentro da tag <form>. Durante a renderização da página, o motor Blade substitui @csrf por um campo oculto <input type="hidden" name="_token" value="..."> contendo o token exclusivo da sessão atual do usuário; ao enviar o formulário, o Laravel compara esse valor enviado em _token com o token guardado na sessão (laravel_session) e, confirmando que são iguais, autoriza o processamento da requisição.
 
+---
+
 ## R05: Um layout para todas as páginas
 
 ![Tela de Bem-vindo](Docs/bem-vindo)
@@ -234,3 +238,16 @@ aula anterior tem relação com ela?" mas se for a relação com o cookie seria 
 1. Não. No código-fonte exibido pelo navegador (Ctrl+U), não aparece nenhuma diretiva @extends, @yield, @section ou @include, apenas HTML puro. Isso acontece porque essas diretivas são instruções exclusivas do lado do servidor e não fazem parte da linguagem HTML; antes de enviar a resposta HTTP, o servidor resolve todas as diretivas, mescla o layout com o conteúdo da página e entrega apenas o documento HTML final ao cliente.
 2. O próprio motor de templates Blade do Laravel, executado pelo interpretador PHP no servidor. Internamente, o Blade compila os arquivos .blade.php em código PHP puro (armazenado em cache dentro de storage/framework/views/), que é então executado pelo PHP para gerar o HTML enviado ao navegador. Porque a pasta public/ é a raiz pública (Document Root) do servidor web, é o único diretório do projeto Laravel exposto diretamente ao navegador via HTTP para servir arquivos estáticos (CSS, JavaScript, imagens e fontes) sem passar pelo roteador PHP. Já a pasta resources/views/ fica protegida fora da raiz pública e armazena arquivos-fonte internos que precisam ser compilados pelo servidor; se o CSS estivesse em resources/views/, o navegador não teria acesso direto a ele pela URL.
 3. Diferente de esquecer um `@endif` (que dispara `ParseError: syntax error, unexpected end of file`), omitir o `@endsection` não gera uma tela vermelha de exceção, mas quebra silenciosamente a montagem do HTML da página: como `@section('conteudo')` chama `$__env->startSection('conteudo')` e o fechamento `$__env->stopSection()` nunca é executado, o conteúdo não é registrado no array de seções do Blade, fazendo com que `<main>@yield('conteudo')</main>` seja renderizado vazio, e o buffer de saída aberto por `startSection()` fica pendente quando o `@extends('layouts.app')` (movido pelo Blade para o fim do arquivo compilado) é executado, fazendo o conteúdo da página vazar antes do `<!DOCTYPE html>`.
+
+---
+
+## R06: Dados na view, diretivas e segurança
+
+![Tela de Acervo com Nenhum Dado](Docs/nenhum_acervo)
+![Tela de Acervo com Dado Invadido](Docs/invadido_acervo)
+![Tela Sobre](Docs/sobre.png)
+
+Ao utilizar `{{ $livro['titulo'] }}` (protegido) e recarregar `/livros`, nenhum alerta é disparado, pois o Blade aplica automaticamente `htmlspecialchars()` por baixo dos panos, convertendo `<` e `>` em `&lt;` e `&gt;` e fazendo com que `<script>alert('invadido')</script>` apareça na célula da tabela apenas como texto comum. Em contrapartida, ao trocar `{{ }}` por `{!! $livro['titulo'] !!}` (sem escape) na coluna do título e recarregar a página, o Blade imprime o HTML bruto sem filtrar caracteres especiais, fazendo com que o navegador interprete a tag `<script>` como código executável e abra uma janela pop-up de alerta exibindo `invadido` — o que demonstra na prática uma vulnerabilidade de XSS armazenado.
+
+1. A diretiva {{ }} escapa automaticamente caracteres especiais de HTML antes de enviá-los ao navegador, convertendo símbolos como < e > em entidades de texto seguro (&lt; e &gt;) para que tags maliciosas sejam exibidas apenas como texto comum, protegendo a aplicação contra ataques de XSS (Cross-Site Scripting). Já {!! !!} exibe o conteúdo bruto (sem escape), fazendo com que o navegador interprete e execute qualquer tag HTML ou JavaScript contida na variável, devendo ser usada apenas para conteúdos cuja origem seja totalmente confiável. Por baixo dos panos, o {{ }} utiliza a função htmlspecialchars() do PHP (executada internamente pelo helper e() do Laravel).
+2. O @forelse combina o laço de repetição e o tratamento para coleções vazias em uma única estrutura por meio da cláusula @empty, dispensando a necessidade de envolver todo o @foreach dentro de um bloco @if (count($lista) > 0) e @else. Isso reduz os níveis de indentação do HTML, deixa o template mais limpo e legível, e evita código repetitivo sempre que uma listagem precisa exibir uma mensagem alternativa quando não há registros.
