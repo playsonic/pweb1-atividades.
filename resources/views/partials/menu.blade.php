@@ -6,5 +6,6 @@
         <a href="{{ route('livros.create') }}">Cadastrar Livro</a>
         <a href="{{ route('sobre') }}">Sobre</a>
         <a href="{{ route('contato') }}">Contato</a>
+        <a href="{{ route('emprestimos.index') }}">Empréstimos</a>
     </nav>
 </header>

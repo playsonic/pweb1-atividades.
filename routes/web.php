@@ -3,6 +3,8 @@
 use App\Http\Controllers\LivroController;
 use App\Http\Controllers\PaginaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\EmprestimoController;
+
 
 Route::get('/', [PaginaController::class, 'inicio'])->name('inicio');
 Route::get('/quem-somos', [PaginaController::class, 'sobre'])->name('sobre');
@@ -36,3 +38,5 @@ Route::post('/mensagem', function () {
 Route::fallback(function () {
     return response('Essa página não existe no sistema da Biblioteca do Campus.', 404);
 });
+
+Route::resource('emprestimos', EmprestimoController::class);

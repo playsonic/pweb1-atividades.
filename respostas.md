@@ -243,8 +243,8 @@ aula anterior tem relação com ela?" mas se for a relação com o cookie seria 
 
 ## R06: Dados na view, diretivas e segurança
 
-![Tela de Acervo com Nenhum Dado](Docs/nenhum_acervo)
-![Tela de Acervo com Dado Invadido](Docs/invadido_acervo)
+![Tela de Acervo com Nenhum Dado](Docs/nenhum_acervo.png)
+![Tela de Acervo com Dado Invadido](Docs/invadido_acervo.png)
 ![Tela Sobre](Docs/sobre.png)
 
 Ao utilizar `{{ $livro['titulo'] }}` (protegido) e recarregar `/livros`, nenhum alerta é disparado, pois o Blade aplica automaticamente `htmlspecialchars()` por baixo dos panos, convertendo `<` e `>` em `&lt;` e `&gt;` e fazendo com que `<script>alert('invadido')</script>` apareça na célula da tabela apenas como texto comum. Em contrapartida, ao trocar `{{ }}` por `{!! $livro['titulo'] !!}` (sem escape) na coluna do título e recarregar a página, o Blade imprime o HTML bruto sem filtrar caracteres especiais, fazendo com que o navegador interprete a tag `<script>` como código executável e abra uma janela pop-up de alerta exibindo `invadido` — o que demonstra na prática uma vulnerabilidade de XSS armazenado.
@@ -507,8 +507,8 @@ Set-Cookie: laravel-session=eyJpdiI6ImxJTU1PdHpHNFBSaEFJTGJKZ1NTVnc9PSIsInZhbHVl
 
 ## R09: Formulário com validação
 
-![Tela de Cadastro Verificalçao 1](Docs/cadastrar_vazio)
-![Tela de Cadastro Verificalçao 2](Docs/cadastrar_abv)
+![Tela de Cadastro Verificalçao 1](Docs/cadastrar_vazio.png)
+![Tela de Cadastro Verificalçao 2](Docs/cadastrar_abv.png)
 ![Tela de Cadastro](Docs/cadastrar.png)
 
 1. Quando $request->validate() falha, o próprio Laravel (pelo fluxo de exceção de validação e middleware de sessão) salva automaticamente os dados enviados na sessão temporária (flash data, válida apenas para a próxima requisição) e redireciona de volta ao formulário. Na view (create.blade.php), o helper old('campo') dentro do atributo value dos <input> recupera esses valores da sessão e preenche os campos novamente.
@@ -519,5 +519,31 @@ Set-Cookie: laravel-session=eyJpdiI6ImxJTU1PdHpHNFBSaEFJTGJKZ1NTVnc9PSIsInZhbHVl
 
 ## R10: Um CRUD com resource controller
 
-1. 
-2. 
+```
+GET|HEAD        emprestimos ............................................................................................................................................................. emprestimos.index › EmprestimoController@index
+  POST            emprestimos ............................................................................................................................................................. emprestimos.store › EmprestimoController@store
+  GET|HEAD        emprestimos/create .................................................................................................................................................... emprestimos.create › EmprestimoController@create
+  GET|HEAD        emprestimos/{emprestimo} .................................................................................................................................................. emprestimos.show › EmprestimoController@show
+  PUT|PATCH       emprestimos/{emprestimo} .............................................................................................................................................. emprestimos.update › EmprestimoController@update
+  DELETE          emprestimos/{emprestimo} ............................................................................................................................................ emprestimos.destroy › EmprestimoController@destroy
+  GET|HEAD        emprestimos/{emprestimo}/edit ............................................................................................................................................. emprestimos.edit › EmprestimoController@edit
+```
+
+| Método do controller | Verbo HTTP | URI | Nome da rota | Para que serve |
+| --- | --- | --- | --- | --- |
+| `index` | `GET` | `/emprestimos` | `emprestimos.index` | Listar todos os empréstimos cadastrados |
+| `create` | `GET` | `/emprestimos/create` | `emprestimos.create` | Exibir o formulário de cadastro de um novo empréstimo |
+| `store` | `POST` | `/emprestimos` | `emprestimos.store` | Validar e salvar o novo empréstimo na sessão |
+| `show` | `GET` | `/emprestimos/{emprestimo}` | `emprestimos.show` | Exibir os detalhes de um empréstimo específico |
+| `edit` | `GET` | `/emprestimos/{emprestimo}/edit` | `emprestimos.edit` | Exibir o formulário preenchido para editar um empréstimo |
+| `update` | `PUT` / `PATCH` | `/emprestimos/{emprestimo}` | `emprestimos.update` | Validar e atualizar os dados de um empréstimo existente |
+| `destroy` | `DELETE` | `/emprestimos/{emprestimo}` | `emprestimos.destroy` | Remover um empréstimo específico da sessão |
+
+![Tela de Empréstimo sem Dados](Docs/emprestimo_vazio.png)
+![Tela de Empréstimo Dados](Docs/emprestimo_dados.png)
+![Tela de Empréstimo em Detalhes](Docs/emprestimo_detalhes.png)
+![Tela de Exclusão Empréstimo](Docs/emprestimo_excluir.png)
+
+1. A diretiva @method('DELETE') gera um campo oculto <input type="hidden" name="_method" value="DELETE"> dentro do formulário enviado como POST. Ao receber a requisição, o Laravel identifica esse campo _method (técnica chamada de method spoofing) e trata a requisição internamente como um verbo HTTP DELETE, direcionando-a para o método destroy do controller.
+2. Devolveu o status 419 (Page Expired). Todas as rotas do grupo web que modificam dados (POST, PUT, PATCH e DELETE) passam pelo middleware ValidateCsrfToken. Como o comando curl disparou um DELETE direto sem enviar um cookie de sessão nem um token CSRF válido (_token ou cabeçalho X-CSRF-TOKEN), o Laravel bloqueou a requisição para proteger a aplicação contra ataques Cross-Site Request Forgery (CSRF).
+3. Na Atividade 09 foram escritas duas linhas de rota (`Route::get` e `Route::post`) para mapear apenas duas ações (`create` e `store`), enquanto aqui uma única linha (`Route::resource(...)`) registrou todas as sete ações do CRUD (`index`, `create`, `store`, `show`, `edit`, `update` e `destroy`). Essa abordagem traz como vantagem o ganho de produtividade, um código mais limpo no `routes/web.php` e a padronização automática das URIs, dos verbos HTTP e dos nomes das rotas seguindo a convenção RESTful do Laravel; por outro lado, exige cuidado porque todas as sete rotas passam a existir automaticamente, de modo que qualquer método deixado vazio ou não implementado no controller gerará erro se a URL correspondente for acessada, além de poder expor ações sensíveis (como edição e exclusão) caso não sejam filtradas com `->only([...])` ou `->except([...])`.
