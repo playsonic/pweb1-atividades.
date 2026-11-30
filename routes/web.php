@@ -2,13 +2,18 @@
 
 use Illuminate\Support\Facades\Route;
 
+
 Route::get('/', function () {
     return view('home');
-})->name('home');
+})->name('inicio');
 
 Route::get('/quem-somos', function () {
-    return 'Sistema de Gestão da Biblioteca do Campus';
+    return view('sobre');
 })->name('sobre');
+
+Route::get('/contato', function () {
+    return view('contato');
+})->name('contato');
 
 Route::get('/status', function () {
     return 'Acervo da Biblioteca do Campus ativo e disponível para consultas.';
@@ -25,10 +30,6 @@ Route::get('/cadastro', function () {
 Route::get('/alugar', function () {
     return view('alugar');
 })->name('alugar');
-
-Route::get('/contato', function () {
-    return view('contato');
-})->name('contato');
 
 
 Route::get('/livros/{id}', function (int $id) {
@@ -50,6 +51,6 @@ Route::post('/mensagem', function () {
     return 'Mensagem recebida';
 });
 
- Route::fallback(function () {
+Route::fallback(function () {
     return response('Essa página não existe no sistema da Biblioteca do Campus.', 404);
 });
