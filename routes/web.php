@@ -1,18 +1,11 @@
 <?php
 
+use App\Http\Controllers\PaginaController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home');
-})->name('inicio');
-
-Route::get('/quem-somos', function () {
-    return view('sobre');
-})->name('sobre');
-
-Route::get('/contato', function () {
-    return view('contato');
-})->name('contato');
+Route::get('/', [PaginaController::class, 'inicio'])->name('inicio');
+Route::get('/quem-somos', [PaginaController::class, 'sobre'])->name('sobre');
+Route::get('/contato', [PaginaController::class, 'contato'])->name('contato');
 
 Route::get('/status', function () {
     return 'Acervo da Biblioteca do Campus ativo e disponível para consultas.';
@@ -51,6 +44,7 @@ Route::get('/saudacao/{nome?}', function (string $nome = 'visitante') {
 });
 
 Route::redirect('/inicio', '/');
+
 
 Route::post('/mensagem', function () {
     return 'Mensagem recebida';

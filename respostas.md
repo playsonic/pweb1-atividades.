@@ -251,3 +251,52 @@ Ao utilizar `{{ $livro['titulo'] }}` (protegido) e recarregar `/livros`, nenhum 
 
 1. A diretiva {{ }} escapa automaticamente caracteres especiais de HTML antes de enviá-los ao navegador, convertendo símbolos como < e > em entidades de texto seguro (&lt; e &gt;) para que tags maliciosas sejam exibidas apenas como texto comum, protegendo a aplicação contra ataques de XSS (Cross-Site Scripting). Já {!! !!} exibe o conteúdo bruto (sem escape), fazendo com que o navegador interprete e execute qualquer tag HTML ou JavaScript contida na variável, devendo ser usada apenas para conteúdos cuja origem seja totalmente confiável. Por baixo dos panos, o {{ }} utiliza a função htmlspecialchars() do PHP (executada internamente pelo helper e() do Laravel).
 2. O @forelse combina o laço de repetição e o tratamento para coleções vazias em uma única estrutura por meio da cláusula @empty, dispensando a necessidade de envolver todo o @foreach dentro de um bloco @if (count($lista) > 0) e @else. Isso reduz os níveis de indentação do HTML, deixa o template mais limpo e legível, e evita código repetitivo sempre que uma listagem precisa exibir uma mensagem alternativa quando não há registros.
+
+---
+
+## R07: Dados na view, diretivas e segurança
+
+ Saída do route:list
+```
+  GET|HEAD  / ........................................................................................................................................................................................... inicio › PaginaController@inicio
+  GET|HEAD  alugar ............................................................................................................................................................................................ alugar › routes/web.php:30
+  GET|HEAD  cadastro ........................................................................................................................................................................................ cadastro › routes/web.php:26
+  GET|HEAD  contato ................................................................................................................................................................................... contato › PaginaController@contato
+  ANY       inicio ............................................................................................................................................................................... Illuminate\Routing › RedirectController
+  GET|HEAD  livros ...................................................................................................................................................................................... livros.index › routes/web.php:14
+  GET|HEAD  livros/{id} ................................................................................................................................................................................................ routes/web.php:34
+  GET|HEAD  membros/{matricula} ........................................................................................................................................................................................ routes/web.php:38
+  POST      mensagem ................................................................................................................................................................................................... routes/web.php:49
+  GET|HEAD  quem-somos .................................................................................................................................................................................... sobre › PaginaController@sobre
+  GET|HEAD  saudacao/{nome?} ........................................................................................................................................................................................... routes/web.php:42
+  GET|HEAD  status ..................................................................................................................................................................................................... routes/web.php:10
+  GET|HEAD  storage/{path} .......................................................................................................... storage.local › vendor/laravel/framework/src/Illuminate/Filesystem/FilesystemServiceProvider.php:111
+  PUT       storage/{path} ................................................................................................... storage.local.upload › vendor/laravel/framework/src/Illuminate/Filesystem/FilesystemServiceProvider.php:119
+  GET|HEAD  up ....................................................................................................................................................................................... Illuminate\Foundation › HealthCheck
+  GET|HEAD  {fallbackPlaceholder} ...................................................................................................................................................................................... routes/web.php:53
+```
+
+1. Na coluna da direita do comando php artisan route:list, o identificador genérico Closure (função anônima) foi substituído pelo nome da classe do controller e do método responsável por atender cada requisição: PaginaController@inicio, PaginaController@sobre e PaginaController@contato (acompanhados dos seus respectivos nomes de rota). Isso deixa explícito qual classe da camada Controller assumiu a responsabilidade de cada URL.
+2. O namespace é App\Http\Controllers. Ele corresponde exatamente ao caminho físico app/Http/Controllers/PaginaController.php por causa do padrão de carregamento automático PSR-4, configurado no arquivo composer.json do Laravel ("App\\": "app/"). Pelo PSR-4, o autoloader do Composer traduz cada segmento do namespace em uma subpasta a partir do diretório base (App\ → app/), permitindo que o PHP encontre e carregue a classe automaticamente sem precisar de require ou include manuais.
+3. Ao acessar a página no navegador com o nome do método errado na rota, o roteador localiza e instancia o `PaginaController` normalmente, mas ao tentar invocar o método inexistente `sobr()`, o método mágico `__call()` da classe base `Illuminate\Routing\Controller` dispara uma exceção `BadMethodCallException`, retornando uma página de erro com status `500 Internal Server Error` e a mensagem `Method App\Http\Controllers\PaginaController::sobr does not exist.`; para corrigir o problema no arquivo `routes/web.php`, basta ajustar o segundo item do array da rota para o nome exato do método definido no controller (`'sobre'`), deixando a definição como `Route::get('/quem-somos', [PaginaController::class, 'sobre'])->name('sobre');`.
+
+---
+
+## R08: Um controller para o seu tema
+
+1. 
+2. 
+
+---
+
+## R09: Formulário com validação
+
+1. 
+2. 
+
+---
+
+## R10: Um CRUD com resource controller
+
+1. 
+2. 
