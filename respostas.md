@@ -29,8 +29,7 @@
                                                                                                                                                                                                                        Showing [21] routes
 ```
 
-### Registre no `respostas.md`
-* a) Não se deve copiar a pasta `vendor` porque ela reúne milhares de arquivos pesados das bibliotecas externas do Laravel e do PHP, o que tornaria a cópia lenta e ocuparia espaço desnecessário, além de contrariar as boas práticas de versionamento, já que ela fica no `.gitignore` e pode ser reconstruída a partir dos arquivos `composer.json` e `composer.lock`. Da mesma forma, o arquivo `.env` não deve ser copiado diretamente por armazenar configurações sensíveis e específicas de cada máquina ou ambiente, como `APP_KEY`, dados de acesso ao banco, `APP_DEBUG` e `APP_URL`, sendo mais seguro e portátil criar um arquivo novo a partir do modelo `.env.example`. Para preparar o projeto na nova pasta, o comando `composer install` lê o `composer.lock` (ou o `composer.json`), baixa e instala na pasta `vendor` as versões exatas das dependências e gera o arquivo `vendor/autoload.php`, que permite ao PHP carregar as classes do Laravel e do namespace `App\` automaticamente pelo padrão PSR-4. Por fim, o comando `php artisan key:generate` gera uma chave criptográfica aleatória de 32 bytes (em Base64) e a grava na variável `APP_KEY` dentro do `.env`, sendo essa chave indispensável para o Laravel criptografar sessões, cookies e tokens CSRF, pois, sem ela, a aplicação falha com o erro de chave ausente (`MissingAppKeyException`).
+* **a)** Não se deve copiar a pasta `vendor` porque ela reúne milhares de arquivos pesados das bibliotecas externas do Laravel e do PHP, o que tornaria a cópia lenta e ocuparia espaço desnecessário, além de contrariar as boas práticas de versionamento, já que ela fica no `.gitignore` e pode ser reconstruída a partir dos arquivos `composer.json` e `composer.lock`. Da mesma forma, o arquivo `.env` não deve ser copiado diretamente por armazenar configurações sensíveis e específicas de cada máquina ou ambiente, como `APP_KEY`, dados de acesso ao banco, `APP_DEBUG` e `APP_URL`, sendo mais seguro e portátil criar um arquivo novo a partir do modelo `.env example`. Para preparar o projeto na nova pasta, o comando `composer install` lê o `composer.lock` (ou o `composer.json`), baixa e instala na pasta `vendor` as versões exatas das dependências e gera o arquivo `vendor autoload.php`, que permite ao PHP carregar as classes do Laravel e do namespace `App\` automaticamente pelo padrão PSR-4. Por fim, o comando `php artisan key:generate` gera uma chave criptográfica aleatória de 32 bytes (em Base64) e a grava na variável `APP_KEY` dentro do `.env`, sendo essa chave indispensável para o Laravel criptografar sessões, cookies e tokens CSRF, pois, sem ela, a aplicação falha com o erro de chave ausente (`MissingAppKeyException`).
 * **b)** O projeto possui **21 rotas** no total (`Showing [21] routes`), divididas da seguinte forma:
 
 * **7 rotas atendidas por Closure** (apontam diretamente para linhas do `routes/web.php`):
@@ -57,36 +56,96 @@
 ---
 
 ## Tarefa 02: lendo o mapa de rotas
-*Revisa: `route:list` (Aula 05, A01 e A07)*
 
-> **O que é novo nesta tarefa:**  
-> Até aqui, o `route:list` foi usado inteiro. Num sistema real, com dezenas de rotas, ele é usado com **filtros**, e o `-v` mostra os **middlewares** de cada rota.
-
-### Rode e guarde as saídas
-```bash
+```text
 php artisan route:list --except-vendor --method=POST
-php artisan route:list --except-vendor --name=produtos
-php artisan route:list --except-vendor --path=produtos
-php artisan route:list --except-vendor -v
-```
+  php artisan route:list --except-vendor --name=produtos
+  php artisan route:list --except-vendor --path=produtos
+  php artisan route:list --except-vendor -v
 
-### Registre no `respostas.md`
+  ANY        inicio .............................................................................................................................................................................. Illuminate\Routing › RedirectController
+  POST       inscricao ....................................................................................................................................................................... inscricao.store › InscricaoController@store
+  ANY        loja ................................................................................................................................................................................ Illuminate\Routing › RedirectController
+  POST       produtos ........................................................................................................................................................................... produtos.store › ProdutoController@store
+  ANY        produtos-antigos .................................................................................................................................................................... Illuminate\Routing › RedirectController
+
+                                                                                                                                                                                                                        Showing [5] routes
+
+
+  GET|HEAD   produtos ........................................................................................................................................................................... produtos.index › ProdutoController@index
+  POST       produtos ........................................................................................................................................................................... produtos.store › ProdutoController@store
+  GET|HEAD   produtos/categoria/{categoria} ............................................................................................................................................. produtos.categoria › ProdutoController@categoria
+  GET|HEAD   produtos/criar ................................................................................................................................................................... produtos.create › ProdutoController@create
+  GET|HEAD   produtos/json ........................................................................................................................................................................ produtos.json › ProdutoController@json
+  GET|HEAD   produtos/{id} ........................................................................................................................................................................ produtos.show › ProdutoController@show
+  GET|HEAD   produtos/{id}/json .......................................................................................................................................................... produtos.show-json › ProdutoController@showJson
+
+                                                                                                                                                                                                                        Showing [7] routes
+
+
+  GET|HEAD   produtos ........................................................................................................................................................................... produtos.index › ProdutoController@index
+  POST       produtos ........................................................................................................................................................................... produtos.store › ProdutoController@store
+  ANY        produtos-antigos .................................................................................................................................................................... Illuminate\Routing › RedirectController
+  GET|HEAD   produtos/categoria/{categoria} ............................................................................................................................................. produtos.categoria › ProdutoController@categoria
+  GET|HEAD   produtos/criar ................................................................................................................................................................... produtos.create › ProdutoController@create
+  GET|HEAD   produtos/json ........................................................................................................................................................................ produtos.json › ProdutoController@json
+  GET|HEAD   produtos/{id} ........................................................................................................................................................................ produtos.show › ProdutoController@show
+  GET|HEAD   produtos/{id}/json .......................................................................................................................................................... produtos.show-json › ProdutoController@showJson
+
+                                                                                                                                                                                                                        Showing [8] routes
+
+
+  GET|HEAD   / ................................................................................................................................................................................................ inicio › routes/web.php:10
+             ⇂ web
+  GET|HEAD   cardapio ................................................................................................................................................................................ cardapio › CardapioController@index
+             ⇂ web
+  GET|HEAD   contato ......................................................................................................................................................................................... contato › routes/web.php:35
+             ⇂ web
+  GET|HEAD   feira ............................................................................................................................................................................................. feira › routes/web.php:17
+             ⇂ web
+  ANY        inicio .............................................................................................................................................................................. Illuminate\Routing › RedirectController
+             ⇂ web
+  GET|HEAD   inscricao ..................................................................................................................................................................... inscricao.create › InscricaoController@create
+             ⇂ web
+  POST       inscricao ....................................................................................................................................................................... inscricao.store › InscricaoController@store
+             ⇂ web
+  ANY        loja ................................................................................................................................................................................ Illuminate\Routing › RedirectController
+             ⇂ web
+  GET|HEAD   manutencao ................................................................................................................................................................................................ routes/web.php:75
+             ⇂ web
+  GET|HEAD   produtos ........................................................................................................................................................................... produtos.index › ProdutoController@index
+             ⇂ web
+  POST       produtos ........................................................................................................................................................................... produtos.store › ProdutoController@store
+             ⇂ web
+  ANY        produtos-antigos .................................................................................................................................................................... Illuminate\Routing › RedirectController
+             ⇂ web
+  GET|HEAD   produtos/categoria/{categoria} ............................................................................................................................................. produtos.categoria › ProdutoController@categoria
+             ⇂ web
+  GET|HEAD   produtos/criar ................................................................................................................................................................... produtos.create › ProdutoController@create
+             ⇂ web
+  GET|HEAD   produtos/json ........................................................................................................................................................................ produtos.json › ProdutoController@json
+             ⇂ web
+  GET|HEAD   produtos/{id} ........................................................................................................................................................................ produtos.show › ProdutoController@show
+             ⇂ web
+  GET|HEAD   produtos/{id}/json .......................................................................................................................................................... produtos.show-json › ProdutoController@showJson
+             ⇂ web
+  GET|HEAD   simular/{quantidade} ...................................................................................................................................................................................... routes/web.php:67
+             ⇂ web
+  GET|HEAD   sobre ........................................................................................................................................................................................ sobre › PaginaController@sobre
+             ⇂ web
+  GET|HEAD   status .................................................................................................................................................................................................... routes/web.php:74
+             ⇂ web
+  GET|HEAD   {fallbackPlaceholder} ..................................................................................................................................................................................... routes/web.php:63
+             ⇂ web
+
+```
 * **a)** As quatro saídas.
-* **b)** Qual a diferença entre `--name` e `--path`? Dê um exemplo da sua saída em que os dois filtros dão resultados diferentes (ou explique por que deram o mesmo).
-* **c)** No `-v`, qual middleware aparece nas suas rotas? Que três coisas que você já usou dependem dele? (Pista: sábado, R08.)
+* **b)** O filtro --name busca rotas pelo nome interno definido no Laravel com ->name(...), enquanto o filtro --path busca pelo endereço da URL (URI) acessado pelo navegador. Na saída gerada, --name=produtos retornou 7 rotas, ao passo que --path=produtos retornou 8 rotas. A diferença acontece por causa da rota de redirecionamento ANY produtos-antigos (Illuminate\Routing\RedirectController): como o texto produtos faz parte do caminho da URL (/produtos-antigos), ela aparece no filtro --path=produtos, mas como não recebeu nenhum ->name(...), fica de fora do filtro --name=produtos.
+* **c)** No `-v`, todas as rotas exibem o grupo de middleware `web` (`⇂ web`), do qual dependem três recursos já utilizados no projeto, especialmente no formulário de cadastro do R08: a sessão, que permite guardar os produtos cadastrados (`session()->push('produtos', $dados)`), manter os valores digitados após falha de validação (`withInput()` e `old()`), exibir mensagens de erro (`@error`) e mostrar o aviso temporário de sucesso (`with('sucesso', ...)`), a proteção CSRF, que exige e valida o token oculto gerado pela diretiva `@csrf` nos formulários `POST` para evitar envios forjados de outros sites (motivo pelo qual testar o `POST` direto pelo `curl` sem o token devolveu o erro `419 Page Expired`), e os cookies, que mantêm no navegador os identificadores necessários entre uma requisição e outra (como `laravel-session` e `XSRF-TOKEN`) para que o servidor reconheça a sessão e o token de segurança do usuário.
 
 ---
 
 ## Tarefa 03: `Route::view` e redirecionamento permanente
-*Revisa: sábado R03 (`/sobre`, `/manutencao`, `/inicio`)*
-
-> **O que é novo nesta tarefa:**  
-> No sábado, `/sobre` devolvia texto e `/manutencao` usava uma closure com status 503. O `Route::view` faz as duas coisas sem closure: entrega uma view, com dados e até com status. E o redirecionamento, que foi 302, agora também é 301.
-
-### O que fazer
-1. Troque o `/sobre` por uma view que usa o layout e recebe dados, e ponha no menu.
-2. Troque o `/manutencao` por uma view com status 503.
-3. Crie um redirecionamento **permanente** de um endereço antigo para a sua lista.
 
 ### Exemplo com o tema 01 (Feira Digital do Sertão)
 ```php
