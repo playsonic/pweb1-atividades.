@@ -2,17 +2,15 @@
 
 use App\Http\Controllers\CardapioController;
 use App\Http\Controllers\InscricaoController;
+use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProdutoController;
-use App\Domain\Feira\ProdutoPorPeso;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('inicio', [
-        'sistema' => 'Feira Digital',
-        'tema' => 'Tema 01: venda de produtos da feira',
-    ]);
-})->name('inicio');
+Route::controller(PaginaController::class)->group(function () {
+    Route::get('/', 'inicio')->name('inicio');
+    Route::match(['get', 'post'], '/contato', 'contato')->name('contato');
+});
 
 Route::get('/feira', function () {
     $produtos = ['Queijo coalho', 'Mel de abelha', 'Rapadura'];
@@ -36,16 +34,6 @@ Route::view('/sobre', 'sobre', ['versao' => '2.0'])
 
 Route::view('/manutencao', 'manutencao', [], 503);
 
-Route::match(['get', 'post'], '/contato', function (Request $request) {
-    if ($request->isMethod('post')) {
-        $request->validate(['mensagem' => 'required|min:10']);
-
-        return back()->with('sucesso', 'Mensagem recebida!');
-    }
-
-    return view('contato');
-})->name('contato');
-
 Route::any('/eco', function (Request $request) {
     return [
         'verbo' => $request->method(),
@@ -53,40 +41,34 @@ Route::any('/eco', function (Request $request) {
     ];
 });
 
-Route::get('/produtos', [ProdutoController::class, 'index'])
-    ->name('produtos.index');
-
-Route::get('/produtos/criar', [ProdutoController::class, 'create'])
-    ->name('produtos.create');
-
-Route::post('/produtos', [ProdutoController::class, 'store'])
-    ->name('produtos.store');
-
-Route::get('/produtos/json', [ProdutoController::class, 'json'])
-    ->name('produtos.json');
-
-Route::get('/produtos/categoria/{categoria}', [ProdutoController::class, 'categoria'])
-    ->whereAlpha('categoria')
-    ->name('produtos.categoria');
-
-Route::get('/produtos/{id}/json', [ProdutoController::class, 'showJson'])
-    ->whereNumber('id')
-    ->name('produtos.show-json');
-
-Route::get('/produtos/{id}', [ProdutoController::class, 'show'])
-    ->whereNumber('id')
-    ->name('produtos.show');
+Route::controller(ProdutoController::class)
+    ->prefix('produtos')
+    ->name('produtos.')
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/criar', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/json', 'json')->name('json');
+        Route::get('/categoria/{categoria}', 'categoria')
+            ->whereAlpha('categoria')
+            ->name('categoria');
+        Route::get('/{id}/json', 'showJson')
+            ->whereNumber('id')
+            ->name('show-json');
+        Route::get('/{id}', 'show')
+            ->whereNumber('id')
+            ->name('show');
+        Route::get('/{indice}/simular/{quantidade?}', 'simular')
+            ->whereNumber('indice')
+            ->where('quantidade', '[0-9]+(\.[0-9]+)?')
+            ->name('simular');
+    });
 
 Route::get('/inscricao', [InscricaoController::class, 'create'])
     ->name('inscricao.create');
 
 Route::post('/inscricao', [InscricaoController::class, 'store'])
     ->name('inscricao.store');
-
-Route::get('/produtos/{indice}/simular/{quantidade?}', [ProdutoController::class, 'simular'])
-    ->whereNumber('indice')
-    ->where('quantidade', '[0-9]+(\.[0-9]+)?')
-    ->name('produtos.simular');
 
 Route::get('/status', fn () => ['status' => 'ok']);
 

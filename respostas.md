@@ -3,7 +3,6 @@
 ## Tarefa 01: o ponto de partida
 
 ```
-
   GET|HEAD   / ................................................................................................................................................................................................ inicio › routes/web.php:10
   GET|HEAD   cardapio ................................................................................................................................................................................ cardapio › CardapioController@index
   GET|HEAD   contato ......................................................................................................................................................................................... contato › routes/web.php:35
@@ -267,10 +266,37 @@ Too few arguments to function App\Http\Controllers\ProdutoController::simular(),
 ## Tarefa 06: agrupando as rotas
 
 ```text
+diff --git a/rotas-t05.txt b/rotas-t06.txt
+index a53d037..f962be1 100644
+--- a/rotas-t05.txt
++++ b/rotas-t06.txt
+@@ -1,10 +1,10 @@
+ 
+-  GET|HEAD   / ................................................................................................................................................................................................ inicio › routes/web.php:10
++  GET|HEAD   / .......................................................................................................................................................................................... inicio › PaginaController@inicio
+   GET|HEAD   cardapio ................................................................................................................................................................................ cardapio › CardapioController@index
+   ANY        catalogo ............................................................................................................................................................................ Illuminate\Routing › RedirectController
+-  GET|POST|HEAD contato ...................................................................................................................................................................................... contato › routes/web.php:39
+-  ANY        eco ....................................................................................................................................................................................................... routes/web.php:49
+-  GET|HEAD   feira ............................................................................................................................................................................................. feira › routes/web.php:17
++  GET|POST|HEAD contato ............................................................................................................................................................................... contato › PaginaController@contato
++  ANY        eco ....................................................................................................................................................................................................... routes/web.php:37
++  GET|HEAD   feira ............................................................................................................................................................................................. feira › routes/web.php:15
+   ANY        inicio .............................................................................................................................................................................. Illuminate\Routing › RedirectController
+   GET|HEAD   inscricao ..................................................................................................................................................................... inscricao.create › InscricaoController@create
+   POST       inscricao ....................................................................................................................................................................... inscricao.store › InscricaoController@store
+@@ -20,8 +20,8 @@
+   GET|HEAD   produtos/{id}/json .......................................................................................................................................................... produtos.show-json › ProdutoController@showJson
+   GET|HEAD   produtos/{indice}/simular/{quantidade?} ........................................................................................................................................ produtos.simular › ProdutoController@simular
+   GET|HEAD   sobre ................................................................................................................................................................................................................. sobre
+-  GET|HEAD   status .................................................................................................................................................................................................... routes/web.php:91
+-  GET|HEAD   {fallbackPlaceholder} ..................................................................................................................................................................................... routes/web.php:93
++  GET|HEAD   status .................................................................................................................................................................................................... routes/web.php:73
++  GET|HEAD   {fallbackPlaceholder} ..................................................................................................................................................................................... routes/web.php:75
 ```
 
-* **a)** A saída do `git diff --no-index`. Quais linhas mudaram e por quê? (Se o grupo dos produtos estiver certo, as rotas dele não mudam.)
-* **b)** O que deixou de se repetir no `web.php`? Quantas linhas ele tinha antes e quantas tem agora?
+* **a)** No git diff, as únicas rotas que mudaram de destino foram / (inicio) e /contato (contato), que deixaram de apontar para funções anônimas declaradas diretamente no routes/web.php (linhas 10 e 39) e passaram a apontar para PaginaController@inicio e PaginaController@contato. As demais closures que permaneceram no arquivo (/eco, /feira, /status e {fallbackPlaceholder}) apareceram no diff apenas porque seus números de linha foram deslocados para cima após a extração das funções para o controller. Nenhuma das rotas de produtos sofreu alteração, comprovando que o grupo configurado com controller, prefix e name manteve exatamente os mesmos verbos HTTP, endereços, restrições de parâmetros e nomes de antes.
+* **b)** Com o uso dos grupos de rotas, deixou de se repetir a referência à classe do controller (PaginaController::class e ProdutoController::class) em cada definição individual, além do prefixo /produtos no início de cada URI e do prefixo produtos. no início de cada ->name(...). Com a remoção dessas repetições e a transferência da lógica de / e /contato para o PaginaController, o routes/web.php caiu de 95 linhas (antes da refatoração, quando o Route::fallback começava na linha 93) para 77 linhas (quando o Route::fallback passou a começar na linha 75).
 
 ---
 
