@@ -9,37 +9,37 @@
         @csrf
 
         <p>
-            Tipo:
-            <select name="tipo">
+            <label for="tipo">Tipo:</label>
+            <select id="tipo" name="tipo" required>
                 <option value="peso" @selected(old('tipo') === 'peso')>Por kg</option>
                 <option value="unidade" @selected(old('tipo') === 'unidade')>Por unidade</option>
             </select>
+            @error('tipo') <br><small>{{ $message }}</small> @enderror
         </p>
-        @error('tipo') <small>{{ $message }}</small> @enderror
 
         <p>
-            Nome:
-            <input type="text" name="nome" value="{{ old('nome') }}">
+            <label for="nome">Nome:</label>
+            <input type="text" id="nome" name="nome" value="{{ old('nome') }}" required minlength="3" maxlength="100">
+            @error('nome') <br><small>{{ $message }}</small> @enderror
         </p>
-        @error('nome') <small>{{ $message }}</small> @enderror
 
         <p>
-            Preço (R$):
-            <input type="text" name="preco" value="{{ old('preco') }}">
+            <label for="preco">Preço (R$):</label>
+            <input type="number" id="preco" name="preco" value="{{ old('preco') }}" required step="0.01" min="0.01" max="999999.99" placeholder="0.00">
+            @error('preco') <br><small>{{ $message }}</small> @enderror
         </p>
-        @error('preco') <small>{{ $message }}</small> @enderror
 
         <p>
-            Categoria:
-            <input type="text" name="categoria" value="{{ old('categoria') }}" placeholder="Ex.: laticinios, doces">
+            <label for="categoria">Categoria:</label>
+            <input type="text" id="categoria" name="categoria" value="{{ old('categoria') }}" minlength="2" maxlength="50" placeholder="Ex.: laticinios, doces">
+            @error('categoria') <br><small>{{ $message }}</small> @enderror
         </p>
-        @error('categoria') <small>{{ $message }}</small> @enderror
 
         <p>
-            Estoque:
-            <input type="number" name="estoque" value="{{ old('estoque', 0) }}" min="0">
+            <label for="estoque">Estoque:</label>
+            <input type="number" id="estoque" name="estoque" value="{{ old('estoque', 0) }}" min="0" max="100000">
+            @error('estoque') <br><small>{{ $message }}</small> @enderror
         </p>
-        @error('estoque') <small>{{ $message }}</small> @enderror
 
         <p>
             <button type="submit">Cadastrar</button>

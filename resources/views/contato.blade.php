@@ -14,9 +14,9 @@
 
         <p>
             <label for="mensagem">Mensagem:</label><br>
-            <textarea id="mensagem" name="mensagem" rows="4" cols="40">{{ old('mensagem') }}</textarea>
+            <textarea id="mensagem" name="mensagem" rows="4" cols="40" required minlength="10" maxlength="2000">{{ old('mensagem') }}</textarea>
+            @error('mensagem') <br><small>{{ $message }}</small> @enderror
         </p>
-        @error('mensagem') <small>{{ $message }}</small> @enderror
 
         <p>
             <button type="submit">Enviar</button>

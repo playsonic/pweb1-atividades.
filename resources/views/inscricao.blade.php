@@ -20,37 +20,48 @@
     <form action="{{ route('inscricao.store') }}" method="POST">
         @csrf
 
-        <div>
+        <p>
             <label for="nome">Nome:</label><br>
-            <input type="text" id="nome" name="nome" value="{{ old('nome') }}">
-            @error('nome') <small>{{ $message }}</small> @enderror
-        </div>
+            <input type="text" id="nome" name="nome" value="{{ old('nome') }}" required minlength="3" maxlength="100">
+            @error('nome') <br><small>{{ $message }}</small> @enderror
+        </p>
 
-        <div>
+        <p>
             <label for="email">E-mail:</label><br>
-            <input type="email" id="email" name="email" value="{{ old('email') }}">
-            @error('email') <small>{{ $message }}</small> @enderror
-        </div>
+            <input type="email" id="email" name="email" value="{{ old('email') }}" required maxlength="150">
+            @error('email') <br><small>{{ $message }}</small> @enderror
+        </p>
 
-        <div>
+        <p>
             <label for="produto">Produto:</label><br>
-            <input type="text" id="produto" name="produto" value="{{ old('produto') }}">
-            @error('produto') <small>{{ $message }}</small> @enderror
-        </div>
+            <input type="text" id="produto" name="produto" value="{{ old('produto') }}" required minlength="2" maxlength="100">
+            @error('produto') <br><small>{{ $message }}</small> @enderror
+        </p>
 
-        <div>
+        <p>
             <label for="quantidade">Quantidade:</label><br>
-            <input type="number" id="quantidade" name="quantidade" value="{{ old('quantidade') }}">
-            @error('quantidade') <small>{{ $message }}</small> @enderror
-        </div>
+            <input type="number" id="quantidade" name="quantidade" value="{{ old('quantidade') }}" required min="1" max="10000">
+            @error('quantidade') <br><small>{{ $message }}</small> @enderror
+        </p>
 
-        <div>
+        <p>
             <label for="telefone">Telefone (11 dígitos):</label><br>
-            <input type="text" id="telefone" name="telefone" value="{{ old('telefone') }}">
-            @error('telefone') <small>{{ $message }}</small> @enderror
-        </div>
+            <input
+                type="tel"
+                id="telefone"
+                name="telefone"
+                value="{{ old('telefone') }}"
+                inputmode="numeric"
+                pattern="[0-9]{11}"
+                maxlength="11"
+                oninput="this.value = this.value.replace(/\D/g, '')"
+                placeholder="88999999999"
+            >
+            @error('telefone') <br><small>{{ $message }}</small> @enderror
+        </p>
 
-        <br>
-        <button type="submit">Enviar inscrição</button>
+        <p>
+            <button type="submit">Enviar inscrição</button>
+        </p>
     </form>
 @endsection

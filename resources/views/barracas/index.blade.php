@@ -6,13 +6,15 @@
     <h1>Barracas da Feira Digital</h1>
 
     <ul>
-        @foreach ($barracas as $indice => $barraca)
+        @forelse ($barracas ?? [] as $indice => $barraca)
             <li>
                 <a href="{{ route('barracas.show', $indice) }}">
-                    {{ $barraca['nome'] }}
+                    {{ $barraca['nome'] ?? 'Barraca sem nome' }}
                 </a>
-                — {{ $barraca['setor'] }} ({{ $barraca['feirante'] }})
+                — {{ $barraca['setor'] ?? 'Setor não informado' }} ({{ $barraca['feirante'] ?? 'Feirante não informado' }})
             </li>
-        @endforeach
+        @empty
+            <li>Nenhuma barraca cadastrada no momento.</li>
+        @endforelse
     </ul>
 @endsection

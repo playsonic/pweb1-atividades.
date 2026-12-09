@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BarracaController;
 use App\Http\Controllers\CardapioController;
 use App\Http\Controllers\InscricaoController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProdutoController;
-use App\Http\Controllers\BarracaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +24,7 @@ Route::get('/feira', function () {
 })->name('feira');
 
 Route::redirect('/loja', '/feira');
-Route::redirect('/inicio', '/ola/visitante');
+Route::redirect('/inicio', '/');
 Route::permanentRedirect('/produtos-antigos', '/produtos');
 Route::permanentRedirect('/catalogo', '/produtos');
 
@@ -65,7 +65,8 @@ Route::permanentRedirect('/produtos/criar', '/produtos/create');
 
 Route::resource('produtos', ProdutoController::class)
     ->only(['index', 'create', 'store', 'show'])
-    ->parameters(['produtos' => 'indice']);
+    ->parameters(['produtos' => 'indice'])
+    ->whereNumber('indice');
 
 Route::get('/inscricao', [InscricaoController::class, 'create'])
     ->name('inscricao.create');
@@ -85,7 +86,7 @@ Route::prefix('admin')
     });
 
 Route::resource('barracas', BarracaController::class)
-    ->except(['create', 'store', 'edit', 'update', 'destroy'])
+    ->only(['index', 'show'])
     ->whereNumber('barraca');
 
 Route::fallback(function () {

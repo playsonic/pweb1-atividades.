@@ -7,19 +7,32 @@ namespace App\Http\Controllers;
 use App\Domain\Feira\Produto;
 use App\Domain\Feira\ProdutoPorPeso;
 use App\Domain\Feira\ProdutoUnitario;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use InvalidArgumentException;
+use Throwable;
 
 class ProdutoController extends Controller
 {
     private function criar(array $dados): Produto
     {
-        $categoria = $dados['categoria'] ?? 'geral';
-        $estoque = (int) ($dados['estoque'] ?? 0);
+        if (! isset($dados['tipo'], $dados['nome'], $dados['preco'])) {
+            throw new InvalidArgumentException('Dados incompletos para criar o produto.');
+        }
+
+        $nome = trim((string) $dados['nome']);
+        $preco = (float) $dados['preco'];
+        $categoria = filled($dados['categoria'] ?? null)
+            ? mb_strtolower(trim((string) $dados['categoria']))
+            : 'geral';
+        $estoque = max(0, (int) ($dados['estoque'] ?? 0));
 
         return match ($dados['tipo']) {
-            'peso' => new ProdutoPorPeso($dados['nome'], (float) $dados['preco'], $categoria, $estoque),
-            'unidade' => new ProdutoUnitario($dados['nome'], (float) $dados['preco'], $categoria, $estoque),
+            'peso' => new ProdutoPorPeso($nome, $preco, $categoria, $estoque),
+            'unidade' => new ProdutoUnitario($nome, $preco, $categoria, $estoque),
+            default => throw new InvalidArgumentException('Tipo de produto inválido.'),
         };
     }
 
@@ -33,40 +46,56 @@ class ProdutoController extends Controller
             new ProdutoPorPeso('Nata fresca', 10.0, 'laticinios', 5),
         ];
 
-        $cadastrados = array_map(
-            fn (array $dados) => $this->criar($dados),
-            session('produtos', [])
-        );
+        $sessao = session('produtos', []);
+
+        if (! is_array($sessao)) {
+            return $fixos;
+        }
+
+        $cadastrados = [];
+
+        foreach ($sessao as $dados) {
+            if (! is_array($dados)) {
+                continue;
+            }
+
+            try {
+                $cadastrados[] = $this->criar($dados);
+            } catch (Throwable) {
+            }
+        }
 
         return array_merge($fixos, $cadastrados);
     }
 
-    public function index()
+    public function index(): View
     {
         return view('produtos.index', [
             'produtos' => $this->itens(),
         ]);
     }
 
-    public function show(int $id)
+    public function show(int $indice): View
     {
         $itens = $this->itens();
 
-        if (! isset($itens[$id])) {
+        if ($indice < 0 || ! isset($itens[$indice])) {
             abort(404);
         }
 
         return view('produtos.show', [
-            'id' => $id,
-            'produto' => $itens[$id]->paraArray(),
+            'id' => $indice,
+            'produto' => $itens[$indice]->paraArray(),
         ]);
     }
 
-    public function categoria(string $categoria)
+    public function categoria(string $categoria): View
     {
+        $alvo = mb_strtolower(trim($categoria));
+
         $filtrados = array_filter(
             $this->itens(),
-            fn (Produto $produto) => $produto->getCategoria() === $categoria
+            fn (Produto $produto) => mb_strtolower($produto->getCategoria()) === $alvo
         );
 
         if (empty($filtrados)) {
@@ -78,7 +107,7 @@ class ProdutoController extends Controller
         ]);
     }
 
-    public function json()
+    public function json(): JsonResponse
     {
         $dados = array_map(
             fn (Produto $produto) => $produto->paraArray(),
@@ -88,11 +117,11 @@ class ProdutoController extends Controller
         return response()->json($dados);
     }
 
-    public function showJson(int $id)
+    public function showJson(int $id): JsonResponse
     {
         $itens = $this->itens();
 
-        if (! isset($itens[$id])) {
+        if ($id < 0 || ! isset($itens[$id])) {
             return response()->json([
                 'erro' => "Produto $id não encontrado",
             ], 404);
@@ -104,38 +133,75 @@ class ProdutoController extends Controller
         ], 200);
     }
 
-    public function create()
+    public function create(): View
     {
         return view('produtos.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $dados = $request->validate([
-            'tipo' => 'required|in:peso,unidade',
-            'nome' => 'required|min:3',
-            'preco' => 'required|numeric',
-            'categoria' => 'nullable|string|min:2',
-            'estoque' => 'nullable|integer|min:0',
+            'tipo' => 'required|string|in:peso,unidade',
+            'nome' => 'required|string|min:3|max:100',
+            'preco' => 'required|numeric|gt:0|max:999999.99',
+            'categoria' => 'nullable|string|min:2|max:50',
+            'estoque' => 'nullable|integer|min:0|max:100000',
         ]);
 
+        $dadosNormalizados = [
+            'tipo' => $dados['tipo'],
+            'nome' => trim($dados['nome']),
+            'preco' => (float) $dados['preco'],
+            'categoria' => filled($dados['categoria'] ?? null)
+                ? mb_strtolower(trim($dados['categoria']))
+                : 'geral',
+            'estoque' => (int) ($dados['estoque'] ?? 0),
+        ];
+
         try {
-            $produto = $this->criar($dados);
+            $produto = $this->criar($dadosNormalizados);
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['preco' => $e->getMessage()])->withInput();
         }
 
-        session()->push('produtos', $dados);
+        session()->push('produtos', $dadosNormalizados);
 
         return redirect()
             ->route('produtos.index')
             ->with('sucesso', "{$produto->getNome()} cadastrado!");
     }
 
-    public function simular(Request $request, int $indice, float $quantidade = 1)
+    public function simular(Request $request, int $indice, float $quantidade = 1): View|JsonResponse
     {
-        $produto = $this->itens()[$indice] ?? abort(404);
-        $total = $produto->calcularPreco($quantidade);
+        $itens = $this->itens();
+
+        if ($indice < 0 || ! isset($itens[$indice])) {
+            abort(404);
+        }
+
+        if ($quantidade <= 0) {
+            if ($request->query('formato') === 'json') {
+                return response()->json([
+                    'erro' => 'A quantidade deve ser maior que zero.',
+                ], 422);
+            }
+
+            abort(422, 'A quantidade deve ser maior que zero.');
+        }
+
+        $produto = $itens[$indice];
+
+        try {
+            $total = $produto->calcularPreco($quantidade);
+        } catch (InvalidArgumentException $e) {
+            if ($request->query('formato') === 'json') {
+                return response()->json([
+                    'erro' => $e->getMessage(),
+                ], 422);
+            }
+
+            abort(422, $e->getMessage());
+        }
 
         if ($request->query('formato') === 'json') {
             return response()->json([

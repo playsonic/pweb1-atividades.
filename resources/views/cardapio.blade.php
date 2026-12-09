@@ -3,13 +3,17 @@
 @section('titulo', 'Cardápio')
 
 @section('conteudo')
-    <h1>Cardápio da Feira</h1>
-    <p>{{ count($pratos) }} pratos disponíveis hoje</p>
+    @php
+        $listaPratos = is_array($pratos ?? null) ? $pratos : [];
+    @endphp
+
+    <h1>Cardápio</h1>
+    <p>{{ count($listaPratos) }} {{ count($listaPratos) === 1 ? 'prato disponível' : 'pratos disponíveis' }} hoje</p>
 
     <ul>
-        @forelse ($pratos as $prato)
+        @forelse ($listaPratos as $prato)
             <li>
-                {{ $prato['nome'] }} — R$ {{ number_format($prato['preco'], 2, ',', '.') }}
+                {{ $prato['nome'] ?? 'Prato sem nome' }} — R$ {{ number_format((float) ($prato['preco'] ?? 0), 2, ',', '.') }}
             </li>
         @empty
             <li>Cardápio do dia ainda não definido.</li>

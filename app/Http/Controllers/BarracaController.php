@@ -1,6 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
+
+use Illuminate\View\View;
 
 class BarracaController extends Controller
 {
@@ -28,18 +32,18 @@ class BarracaController extends Controller
         ];
     }
 
-    public function index()
+    public function index(): View
     {
         return view('barracas.index', [
             'barracas' => $this->barracas(),
         ]);
     }
 
-    public function show(int $id)
+    public function show(int $id): View
     {
-        $barracas = $this->barracas();
+        $barracas =$this->barracas();
 
-        if (! isset($barracas[$id])) {
+        if ($id < 0 || ! isset($barracas[$id])) {
             abort(404);
         }
 
