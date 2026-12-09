@@ -303,12 +303,15 @@ index a53d037..f962be1 100644
 ## Tarefa 07: uma área administrativa
 
 ```text
+  GET|HEAD   admin ................................................................................................................................................................................. admin.painel › AdminController@painel
+  GET|HEAD   admin/ajuda ..................................................................................................................................................................................................... admin.ajuda
+  POST       admin/limpar .......................................................................................................................................................................... admin.limpar › AdminController@limpar
 
 ```
 
 * **a)** A saída de `php artisan route:list --path=admin`.
-* **b)** Cadastre dois itens, abra o painel, limpe e abra a lista de novo. O que aconteceu em cada passo?
-* **c)** Tire o ponto de `name('admin.')` e rode o `route:list` de novo. O que mudou? O que quebrou no menu? Devolva o ponto.
+* **b)** Durante o cadastro dos dois itens (acessando `/produtos/criar`, enviando para `POST /produtos` e retornando a `/produtos`), a cada envio válido o `ProdutoController@store` valida os campos, instancia o objeto correspondente (`ProdutoPorPeso` ou `ProdutoUnitario`), salva os dados na chave `produtos` da sessão (`session()->push('produtos', $dados)`) e redireciona (302) para `/produtos`, fazendo com que os dois novos produtos apareçam logo abaixo dos 5 itens fixos da feira (totalizando 7 produtos). Em seguida, ao abrir o painel (`GET /admin`), o `AdminController@painel` lê `session('produtos', [])`, conta o total de registros armazenados (2) e agrupa as quantidades por tipo usando `array_count_values(array_column($cadastrados, 'tipo'))`, exibindo na view `admin.painel` o total de itens na sessão e quantos são de cada tipo (`peso` e `unidade`). Depois, ao clicar em "Limpar cadastros" (`POST /admin/limpar`), o formulário envia o token `@csrf` para `AdminController@limpar`, que executa `session()->forget('produtos')` e redireciona (302) de volta para `admin.painel` (`GET /admin`) com a mensagem flash "Cadastros apagados.", fazendo o contador na tela cair para 0 e a lista por tipo passar a exibir "Nenhum produto cadastrado na sessão.". Por fim, ao reabrir a lista (`GET /produtos`), o `ProdutoController@itens()` lê `session('produtos', [])`, encontra um array vazio e volta a renderizar apenas os 5 produtos fixos originais da feira.
+* **c)** Ao remover o ponto final de `name('admin')`, o `route:list` mostra que o Laravel concatena o prefixo de nome do grupo diretamente com o nome de cada rota interna, sem inserir um separador automático, fazendo com que as rotas passem a se chamar `adminpainel`, `adminajuda` e `adminlimpar` (em vez de `admin.painel`, `admin.ajuda` e `admin.limpar`). Com essa mudança, o menu quebra porque o arquivo `partials/menu.blade.php` é carregado pelo layout principal (`layouts/app.blade.php`) e chama `route('admin.painel')`, o que leva o Laravel a disparar a exceção `RouteNotFoundException` (`Route [admin.painel] not defined.`) com erro HTTP 500 em todas as páginas do sistema que exibem o menu. Por fim, ao devolver o ponto (`name('admin.')`), o nome `admin.painel` volta a existir e toda a navegação da aplicação retorna ao normal.
 
 ---
 

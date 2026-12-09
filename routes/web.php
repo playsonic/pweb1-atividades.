@@ -6,6 +6,7 @@ use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProdutoController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminController;
 
 Route::controller(PaginaController::class)->group(function () {
     Route::get('/', 'inicio')->name('inicio');
@@ -71,6 +72,15 @@ Route::post('/inscricao', [InscricaoController::class, 'store'])
     ->name('inscricao.store');
 
 Route::get('/status', fn () => ['status' => 'ok']);
+
+Route::prefix('admin')
+    ->name('admin.')
+    ->controller(AdminController::class)
+    ->group(function () {
+        Route::get('/', 'painel')->name('painel');
+        Route::post('/limpar', 'limpar')->name('limpar');
+        Route::view('/ajuda', 'admin.ajuda')->name('ajuda');
+    });
 
 Route::fallback(function () {
     return response()->view('nao-encontrada', [], 404);
