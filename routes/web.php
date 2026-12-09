@@ -1,12 +1,12 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CardapioController;
 use App\Http\Controllers\InscricaoController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProdutoController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AdminController;
 
 Route::controller(PaginaController::class)->group(function () {
     Route::get('/', 'inicio')->name('inicio');
@@ -46,9 +46,6 @@ Route::controller(ProdutoController::class)
     ->prefix('produtos')
     ->name('produtos.')
     ->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/criar', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
         Route::get('/json', 'json')->name('json');
         Route::get('/categoria/{categoria}', 'categoria')
             ->whereAlpha('categoria')
@@ -56,14 +53,18 @@ Route::controller(ProdutoController::class)
         Route::get('/{id}/json', 'showJson')
             ->whereNumber('id')
             ->name('show-json');
-        Route::get('/{id}', 'show')
-            ->whereNumber('id')
-            ->name('show');
         Route::get('/{indice}/simular/{quantidade?}', 'simular')
             ->whereNumber('indice')
             ->where('quantidade', '[0-9]+(\.[0-9]+)?')
             ->name('simular');
     });
+
+Route::permanentRedirect('/produtos/novo', '/produtos/create');
+Route::permanentRedirect('/produtos/criar', '/produtos/create');
+
+Route::resource('produtos', ProdutoController::class)
+    ->only(['index', 'create', 'store', 'show'])
+    ->parameters(['produtos' => 'indice']);
 
 Route::get('/inscricao', [InscricaoController::class, 'create'])
     ->name('inscricao.create');
