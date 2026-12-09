@@ -15,5 +15,13 @@
             {{ $produto['estoque'] }} unidades
         @endif
     </p>
+
+    <h2>Simular compra</h2>
+    <ul>
+        <li><a href="{{ route('produtos.simular', ['indice' => $id, 'quantidade' => 1]) }}">Simular 1</a></li>
+        <li><a href="{{ route('produtos.simular', ['indice' => $id, 'quantidade' => 2]) }}">Simular 2</a></li>
+        <li><a href="{{ route('produtos.simular', ['indice' => $id, 'quantidade' => 5]) }}">Simular 5</a></li>
+    </ul>
+
     <a href="{{ route('produtos.index') }}">Voltar</a>
 @endsection

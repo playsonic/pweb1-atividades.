@@ -83,12 +83,10 @@ Route::get('/inscricao', [InscricaoController::class, 'create'])
 Route::post('/inscricao', [InscricaoController::class, 'store'])
     ->name('inscricao.store');
 
-Route::get('/simular/{quantidade}', function (float $quantidade) {
-    $feijao = new ProdutoPorPeso('Feijão', 12.0, 'grão', 12);
-    $total = number_format($feijao->calcularPreco($quantidade), 2, ',', '.');
-
-    return "$quantidade kg de {$feijao->getNome()} custam R$ $total";
-})->where('quantidade', '[0-9]+(\.[0-9]+)?');
+Route::get('/produtos/{indice}/simular/{quantidade?}', [ProdutoController::class, 'simular'])
+    ->whereNumber('indice')
+    ->where('quantidade', '[0-9]+(\.[0-9]+)?')
+    ->name('produtos.simular');
 
 Route::get('/status', fn () => ['status' => 'ok']);
 

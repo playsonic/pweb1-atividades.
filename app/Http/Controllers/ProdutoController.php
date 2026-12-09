@@ -38,14 +38,7 @@ class ProdutoController extends Controller
             session('produtos', [])
         );
 
-        $todos = array_merge($fixos, $cadastrados);
-
-        $indexados = [];
-        foreach ($todos as $indice => $produto) {
-            $indexados[$indice + 1] = $produto;
-        }
-
-        return $indexados;
+        return array_merge($fixos, $cadastrados);
     }
 
     public function index()
@@ -87,12 +80,12 @@ class ProdutoController extends Controller
 
     public function json()
     {
-    $dados = array_map(
-        fn (Produto $produto) => $produto->paraArray(),
-        $this->itens()
-    );
+        $dados = array_map(
+            fn (Produto $produto) => $produto->paraArray(),
+            $this->itens()
+        );
 
-    return response()->json($dados);
+        return response()->json($dados);
     }
 
     public function showJson(int $id)
@@ -127,14 +120,31 @@ class ProdutoController extends Controller
         ]);
 
         try {
-            $produto = $this->criar($dados); 
+            $produto = $this->criar($dados);
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['preco' => $e->getMessage()])->withInput();
         }
 
-        session()->push('produtos', $dados); 
+        session()->push('produtos', $dados);
+
         return redirect()
             ->route('produtos.index')
             ->with('sucesso', "{$produto->getNome()} cadastrado!");
+    }
+
+    public function simular(Request $request, int $indice, float $quantidade = 1)
+    {
+        $produto = $this->itens()[$indice] ?? abort(404);
+        $total = $produto->calcularPreco($quantidade);
+
+        if ($request->query('formato') === 'json') {
+            return response()->json([
+                'produto' => $produto->getNome(),
+                'quantidade' => $quantidade,
+                'total' => $total,
+            ]);
+        }
+
+        return view('produtos.simular', compact('indice', 'produto', 'quantidade', 'total'));
     }
 }

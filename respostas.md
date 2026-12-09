@@ -242,185 +242,64 @@ HTTP/1.1 419 unknown status
 * **b)** Mesmo que o Route::any aceite todos os verbos HTTP, o PUT não chegou a executar a closure porque toda rota declarada em routes/web.php passa antes pelo grupo de middleware web. Esse middleware aplica a proteção contra CSRF e exige um token válido para requisições que alteram dados (POST, PUT, PATCH e DELETE). Como o curl não possui sessão nem enviou o token CSRF, a requisição foi barrada na camada de middleware com o código 419.
 * **c)** O DELETE recebeu 405 Method Not Allowed ainda na etapa de roteamento porque a rota /contato foi registrada com Route::match(['get', 'post'], ...), permitindo apenas GET e POST e recusando outros verbos antes mesmo de acionar os middlewares. Já o POST passou pela verificação de verbo do roteador por estar na lista do match, mas foi bloqueado logo em seguida pelo middleware de proteção CSRF do grupo web por não conter o token _token gerado pela diretiva @csrf, resultando no código 419.
 
-**Commit sugerido:** `feat(revisao-t04): cria contato com match e eco com any`
-
 ---
 
 ## Tarefa 05: parâmetros para o controller
-*Revisa: sábado R03 (`/simular`) e R06 (`show`)*
 
-> **O que é novo nesta tarefa:**  
-> No sábado, o `show` recebia **um** parâmetro e o `/simular` era uma closure com um item fixo. Agora a simulação vai para o controller, com **dois** parâmetros (o item e a quantidade), um deles **opcional**, uma **expressão regular** e o `Request` junto, para ler a *query string*.
+```text
+2026-12-08 22:11:35 /produtos/1/simular .................................................................................................................................................................................... ~ 500.58ms
+  2026-12-08 22:11:51 /produtos/1/simular/2.5 .................................................................................................................................................................................. ~ 0.16ms
+  2026-12-08 22:12:14 /produtos/1/simular/2.5 .................................................................................................................................................................................. ~ 0.26ms
+  2026-12-08 22:12:14 /favicon.ico ............................................................................................................................................................................................. ~ 0.08ms
+  2026-12-08 22:12:24 /produtos/99/simular/2 ................................................................................................................................................................................... ~ 0.17ms
 
-### O que fazer
-1. Apague a rota `/simular/{quantidade}` do sábado.
-2. No seu controller, crie o método `simular`: pega o item pela posição (ou `abort(404)`), calcula o método polimórfico com a quantidade e mostra o resultado numa view. Com `?formato=json` no endereço, devolve JSON.
-3. Na página de detalhe, crie links para simular com três quantidades, usando `route()` com os dois parâmetros.
+ArgumentCountError
+Too few arguments to function App\Http\Controllers\ProdutoController::simular(), 2 passed in .../vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php on line 46 and exactly 3 expected
 
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-Route::get('/produtos/{indice}/simular/{quantidade?}',
-        [ProdutoController::class, 'simular'])
-    ->whereNumber('indice')
-    ->where('quantidade', '[0-9]+(\.[0-9]+)?')
-    ->name('produtos.simular');
-
-// No ProdutoController (use Illuminate\Http\Request; no topo)
-public function simular(Request $request, int $indice, float $quantidade = 1)
-{
-    $produto = $this->itens()[$indice] ?? abort(404);
-    $total = $produto->calcularPreco($quantidade);
-
-    if ($request->query('formato') === 'json') {
-        return response()->json([
-            'produto' => $produto->getNome(),
-            'quantidade' => $quantidade,
-            'total' => $total,
-        ]);
-    }
-    return view('produtos.simular', compact('produto', 'quantidade', 'total'));
-}
 ```
-Na view `produtos.show`: `route('produtos.simular', ['indice' => $indice, 'quantidade' => 2])`.
 
-### Registre no `respostas.md`
-* **a)** O resultado de `/produtos/0/simular`, `/produtos/0/simular/2.5`, `/produtos/0/simular/2.5?formato=json` e `/produtos/99/simular/2`.
-* **b)** Explique como cada pedaço da URL chegou a cada parâmetro do método. O `Request` é o primeiro parâmetro e não está na URL: de onde ele vem?
-* **c)** Tire o `= 1` do método e acesse `/produtos/0/simular`. Copie o erro, explique e devolva o valor padrão.
-
-**Commit sugerido:** `feat(revisao-t05): move a simulacao para o controller com dois parametros`
+* **a)**  /produtos/0/simular: Como a quantidade foi omitida na URL, o método assume o valor padrão 1 e renderiza a view produtos.simular (status 200 OK) exibindo o produto Queijo coalho (ProdutoPorPeso, preço base R$ 25,50), quantidade 1 e total R$ 25,50. /produtos/0/simular/2.5: O método recebe 2.5 como quantidade, executa o cálculo polimórfico calcularPreco(2.5) no objeto ProdutoPorPeso e renderiza a view produtos.simular (status 200 OK) mostrando Queijo coalho, quantidade 2.5 e total R$ 63,75. /produtos/0/simular/2.5?formato=json: Realiza o mesmo cálculo (25.5 * 2.5), mas o if ($request->query('formato') === 'json') intercepta a resposta e devolve um JSON (status 200 OK, Content-Type: application/json) com {"produto":"Queijo coalho","quantidade":2.5,"total":63.75}. /produtos/99/simular/2: O valor 99 passa pela validação numérica da rota, mas ao procurar $this->itens()[99] dentro do controller o índice não existe, acionando abort(404) e retornando a página de erro 404 Not Found.
+* **b)** Na rota /produtos/{indice}/simular/{quantidade?}, o roteador do Laravel extrai os segmentos variáveis da URL e os entrega aos parâmetros do método simular(Request $request, int $indice, float $quantidade = 1) fazendo a correspondência pelo nome definido entre chaves. O trecho {indice} (como 0) é validado por ->whereNumbe ('indice') e convertido automaticamente pelo PHP para int $indice; já o trecho {quantidade?} (como 2.5) é validado pela expressão regular ->where('quantidade', '[0-9]+(\.[0-9]+)?') e convertido para float $quantidade, assumindo o valor padrão 1 quando não é informado na URL . Por sua vez, a query string ?formato=json não faz parte dos segmentos da rota, ficando armazenada dentro do objeto de requisição e sendo lida por $request->query('formato'). O primeiro parâmetro, Request $request, não vem da URL: ele é fornecido automaticamente pelo Service Container (injeção de dependência) do Laravel. Sempre que o framework identifica o tipo Illuminate\Http\Request na assinatura de um método de controller, ele instancia e injeta o objeto que representa toda a requisição HTTP atual (contendo query strings, dados de formulário, cabeçalhos e verbo HTTP) antes dos parâmetros vindos da rota.
+* **c)** O ponto de interrogação em {quantidade?} informa apenas ao roteador do Laravel que a URL pode ser acessada sem esse último segmento, fazendo com que /produtos/0/simular case com a rota normalmente. No entanto, ao chamar o método simular() no PHP passando apenas o $request e o $indice (2 argumentos), o PHP dispara ArgumentCountError porque o terceiro parâmetro (float $quantidade) deixou de ter um valor padrão e passou a ser obrigatório na assinatura da função. Por isso, todo parâmetro opcional na rota exige um valor padrão correspondente no método do controller (float $quantidade = 1).
 
 ---
 
 ## Tarefa 06: agrupando as rotas
-*Revisa: rotas com nome e controllers*
 
-> **O que é novo nesta tarefa:**  
-> Até agora, toda rota repetia o controller, o começo do endereço e o começo do nome. O grupo escreve isso uma vez. E o resultado precisa ser **idêntico**: você vai provar com o `route:list`.
-
-### O que fazer
-1. Antes de mexer: `php artisan route:list --except-vendor > rotas-t05.txt`.
-2. Crie o `PaginaController` com `inicio()` e `contato(Request $request)`, levando para ele as closures de `/` e de `/contato`. Registre as duas num grupo `Route::controller(PaginaController::class)`.
-3. Reescreva as rotas do seu controller (lista, JSON, cadastro, detalhe, simular) num grupo só, com `controller`, `prefix` e `name`. Mantenha o `whereNumber` e os nomes.
-4. Depois: `php artisan route:list --except-vendor > rotas-t06.txt` e compare:
-   ```bash
-   git diff --no-index rotas-t05.txt rotas-t06.txt
-   ```
-
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-Route::controller(ProdutoController::class)
-    ->prefix('produtos')->name('produtos.')
-    ->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/json', 'json')->name('json');
-        Route::get('/novo', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{indice}', 'show')->whereNumber('indice')->name('show');
-        Route::get('/{indice}/simular/{quantidade?}', 'simular')
-            ->whereNumber('indice')->where('quantidade', '[0-9]+(\.[0-9]+)?')
-            ->name('simular');
-    });
+```text
 ```
 
-### Registre no `respostas.md`
 * **a)** A saída do `git diff --no-index`. Quais linhas mudaram e por quê? (Se o grupo dos produtos estiver certo, as rotas dele não mudam.)
 * **b)** O que deixou de se repetir no `web.php`? Quantas linhas ele tinha antes e quantas tem agora?
-
-**Commit sugerido:** `refactor(revisao-t06): organiza as rotas em grupos`
 
 ---
 
 ## Tarefa 07: uma área administrativa
-*Revisa: sessão (sábado R08) e formulário com `@csrf`*
 
-> **O que é novo nesta tarefa:**  
-> Um grupo que junta **os três**: prefixo no endereço, prefixo no nome e controller. É assim que se monta uma área do sistema (mais adiante, é nesse grupo que entra o login).
+```text
 
-### O que fazer
-1. `php artisan make:controller AdminController`, com:
-   * `painel()`: mostra quantos itens foram cadastrados na sessão e quantos de cada tipo;
-   * `limpar()`: apaga os cadastrados da sessão e volta ao painel com mensagem.
-2. As rotas num grupo com `prefix('admin')`, `name('admin.')` e `controller(AdminController::class)`: `GET /admin` (painel), `POST /admin/limpar` e uma página fixa `/admin/ajuda` com `Route::view`.
-3. No painel, um botão "Limpar cadastros" num formulário POST com `@csrf`. Ponha o painel no menu.
-
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-Route::prefix('admin')->name('admin.')
-    ->controller(AdminController::class)
-    ->group(function () {
-        Route::get('/', 'painel')->name('painel');
-        Route::post('/limpar', 'limpar')->name('limpar');
-        Route::view('/ajuda', 'admin.ajuda')->name('ajuda');
-    });
-
-// No AdminController
-public function painel()
-{
-    $cadastrados = session('produtos', []);
-    $porTipo = array_count_values(array_column($cadastrados, 'tipo'));
-    return view('admin.painel', compact('cadastrados', 'porTipo'));
-}
-
-public function limpar()
-{
-    session()->forget('produtos');
-    return redirect()->route('admin.painel')->with('sucesso', 'Cadastros apagados.');
-}
 ```
 
-### Registre no `respostas.md`
 * **a)** A saída de `php artisan route:list --path=admin`.
 * **b)** Cadastre dois itens, abra o painel, limpe e abra a lista de novo. O que aconteceu em cada passo?
 * **c)** Tire o ponto de `name('admin.')` e rode o `route:list` de novo. O que mudou? O que quebrou no menu? Devolva o ponto.
 
-**Commit sugerido:** `feat(revisao-t07): cria area administrativa com grupo`
-
 ---
 
 ## Tarefa 08: do grupo ao resource
-*Revisa: Aula 05 A10 (`Route::resource`)*
 
-> **O que é novo nesta tarefa:**  
-> Na Aula 05 você criou um resource **do zero**, com as 7 rotas. Aqui é o caminho de um sistema real: as rotas `index`, `create`, `store` e `show` já existem e funcionam, e você as troca por um resource **sem quebrar o sistema**. Isso traz três cuidados novos: o nome do parâmetro, a ordem das rotas e a restrição de número.
+```text
 
-### O que fazer
-1. No grupo dos produtos, tire as rotas `index`, `create`, `store` e `show` e deixe só `json` e `simular`.
-2. **Abaixo** desse grupo, crie o resource com `->only` e `->parameters`, para o parâmetro continuar se chamando `{indice}`.
-3. O cadastro mudou de `/produtos/novo` para `/produtos/create`. Crie um `permanentRedirect` do endereço antigo para o novo, **acima** do resource.
-4. Acesse `/produtos/abc`. Depois, acrescente a restrição global no `boot()` do `app/Providers/AppServiceProvider.php` e acesse de novo.
-
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-Route::permanentRedirect('/produtos/novo', '/produtos/create');
-
-Route::resource('produtos', ProdutoController::class)
-    ->only(['index', 'create', 'store', 'show'])
-    ->parameters(['produtos' => 'indice']);
-
-// app/Providers/AppServiceProvider.php
-// (use Illuminate\Support\Facades\Route; no topo)
-public function boot(): void
-{
-    Route::pattern('indice', '[0-9]+');
-}
 ```
 
-### Registre no `respostas.md`
 * **a)** `php artisan route:list --name=produtos`. Sem o `->parameters`, qual seria o nome do parâmetro? Teste e diga.
 * **b)** O link "Cadastrar" do menu continuou funcionando, mesmo com o endereço novo. Por quê? E o `curl.exe -I` de `/produtos/novo`?
 * **c)** O que apareceu em `/produtos/abc` antes e depois do `Route::pattern`? Por que o problema apareceu agora, e não no sábado?
 * **d)** Antes do `Route::pattern`, por que o redirecionamento de `/produtos/novo` precisava ficar acima do resource? E depois do `Route::pattern`, ainda precisa? Teste mudando a linha de lugar.
 
-**Commit sugerido:** `refactor(revisao-t08): troca as rotas dos produtos por resource`
-
 ---
 
 ## Tarefa 09: um segundo resource, só de leitura
-*Revisa: `make:controller --resource`, `abort(404)`*
-
-> **O que é novo nesta tarefa:**  
-> O `->except` e o resource **só de leitura**: o sistema mostra, mas não deixa cadastrar, editar nem excluir. Use a entidade da coluna "Tarefa 09" da tabela abaixo.
 
 | Nº | Tema | Tarefa 09 | Nº | Tema | Tarefa 09 |
 | --- | --- | --- | --- | --- | --- |
@@ -433,42 +312,21 @@ public function boot(): void
 | 07 | Academia | instrutores | 15 | Doação de Alimentos | instituições |
 | 08 | Estacionamento | vagas | | | |
 
-### O que fazer
-1. `php artisan make:controller BarracaController --resource` (com a sua entidade).
-2. Rotas com `->except`, deixando só `index` e `show`. Plural irregular (`-ais`, `-éis`, `-ões`, `-ães`, `-res`) pede `->parameters`, como na Tarefa 08.
-3. Um método privado com um array de pelo menos 3 itens, o `index` (lista com links) e o `show` (detalhe, ou `abort(404)`). Apague do controller os métodos que não têm rota. Ponha no menu.
-
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-Route::resource('barracas', BarracaController::class)
-    ->except(['create', 'store', 'edit', 'update', 'destroy']);
+```text
 ```
 
-### Registre no `respostas.md`
 * **a)** `php artisan route:list --name=NOME-DA-ENTIDADE`.
 * **b)** Aqui você usou `except`; na Tarefa 08, `only`. Reescreva cada um com o outro método. Quando cada um fica mais curto?
 * **c)** Acesse `/barracas/create`: qual rota atendeu? (Veja o `route:list`.) Na Aula 05 (A10), o resource tinha as 7 rotas. Por que não deixar as 7 aqui, com os métodos vazios?
 
-**Commit sugerido:** `feat(revisao-t09): cria resource somente leitura`
-
 ---
 
 ## Tarefa 10: cache, mapa final e perguntas
-*Revisa: tudo*
 
-### O que fazer
-1. `php artisan route:cache`. Crie uma rota nova e acesse. Rode `php artisan route:clear` e acesse de novo.
-2. Dê a uma rota um nome que já existe (ex.: `->name('produtos.index')` no `/catalogo`) e rode `route:cache`. Copie o erro. Rode `route:clear`, abra o site e passe o mouse no link da lista no menu. Depois, tire o nome repetido.
-3. `php artisan route:list --except-vendor > rotas-depois.txt` e `git diff --no-index rotas-antes.txt rotas-depois.txt`.
-4. Complete no `README.md` a tabela de rotas final e responda às **12 perguntas de revisão** no fim do `respostas.md`.
-
-### Registre no `respostas.md`
 * **a)** O que aconteceu com a rota nova antes e depois do `route:clear`? Por que não usar o cache durante o desenvolvimento?
 * **b)** O erro do nome repetido. Sem o cache, o Laravel não avisou: para onde o link do menu apontava, e por quê? Por que é bom o cache recusar?
 * **c)** Comparando `rotas-antes.txt` e `rotas-depois.txt`: quantas rotas havia e quantas há? Quantas closures sobraram? O que mudou nos endereços, e o que **não** mudou nos nomes?
 * **d)** As 12 respostas.
-
-**Commit sugerido:** `docs(revisao-t10): registra cache, mapa final e respostas`
 
 ---
 
@@ -486,21 +344,3 @@ Route::resource('barracas', BarracaController::class)
 10. O que um grupo de rotas economiza? O que fazem o `Route::controller`, o `prefix` e o `name` num grupo?
 11. O que o `Route::resource` cria? E o comando `make:controller --resource`? Para que servem o `->only` e o `->except`?
 12. Para que servem o `route:cache` e o `route:clear`? Por que não usar o cache durante o desenvolvimento?
-
----
-
-## Entrega
-
-1. Faça `git push` após cada tarefa. Os arquivos `rotas-antes.txt`, `rotas-t05.txt`, `rotas-t06.txt` e `rotas-depois.txt` vão para o GitHub.
-2. Edite o `.entregaveis` com os nomes dos **seus** controllers e views e confira a aba **Actions**.
-3. Entregue no Classroom o link do repositório `pweb1-atividades`, até o prazo.
-
-Cada tarefa vale **1,0 ponto**:
-
-| Critério | Pontos | O que é avaliado |
-| --- | --- | --- |
-| **Execução** | 0,3 | O que a tarefa pede funcionando no projeto do seu tema |
-| **Saídas** | 0,3 | Saídas do terminal, do navegador e mensagens de erro nos lugares indicados |
-| **Explicações** | 0,4 | Respostas com suas palavras, coerentes com as suas saídas |
-
-O projeto precisa ser a continuação do **seu** `sabado-letivo`: o professor compara as duas pastas. Respostas que não correspondem às suas saídas não são pontuadas. Commits fora do padrão ou um único commit para tudo podem reduzir a nota.
