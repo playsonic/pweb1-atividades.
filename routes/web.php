@@ -29,8 +29,7 @@ Route::permanentRedirect('/produtos-antigos', '/produtos');
 Route::get('/cardapio', [CardapioController::class, 'index'])
     ->name('cardapio');
 
-Route::get('/sobre', [PaginaController::class, 'sobre'])
-    ->name('sobre');
+Route::view('/sobre', 'sobre', ['versao' => '2.0']) -> name('sobre');
 
 Route::get('/contato', function () {
     return '<h1>Contato da Feira Digital</h1><p>feira@ifce.edu.br</p>';
@@ -72,7 +71,8 @@ Route::get('/simular/{quantidade}', function (float $quantidade) {
 })->where('quantidade', '[0-9]+(\.[0-9]+)?');
 
 Route::get('/status', fn () => ['status' => 'ok']);
-Route::get('/manutencao', fn () => response('Voltamos logo!', 503));
+Route::view('/manutencao', 'manutencao', [], 503);
+Route::permanentRedirect('/catalogo', '/produtos');
 Route::redirect('/inicio', '/ola/visitante');
 Route::get('/produtos/criar', [ProdutoController::class, 'create'])->name('produtos.create');
 Route::post('/produtos', [ProdutoController::class, 'store'])->name('produtos.store');

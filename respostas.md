@@ -139,6 +139,7 @@ php artisan route:list --except-vendor --method=POST
              ⇂ web
 
 ```
+
 * **a)** As quatro saídas.
 * **b)** O filtro --name busca rotas pelo nome interno definido no Laravel com ->name(...), enquanto o filtro --path busca pelo endereço da URL (URI) acessado pelo navegador. Na saída gerada, --name=produtos retornou 7 rotas, ao passo que --path=produtos retornou 8 rotas. A diferença acontece por causa da rota de redirecionamento ANY produtos-antigos (Illuminate\Routing\RedirectController): como o texto produtos faz parte do caminho da URL (/produtos-antigos), ela aparece no filtro --path=produtos, mas como não recebeu nenhum ->name(...), fica de fora do filtro --name=produtos.
 * **c)** No `-v`, todas as rotas exibem o grupo de middleware `web` (`⇂ web`), do qual dependem três recursos já utilizados no projeto, especialmente no formulário de cadastro do R08: a sessão, que permite guardar os produtos cadastrados (`session()->push('produtos', $dados)`), manter os valores digitados após falha de validação (`withInput()` e `old()`), exibir mensagens de erro (`@error`) e mostrar o aviso temporário de sucesso (`with('sucesso', ...)`), a proteção CSRF, que exige e valida o token oculto gerado pela diretiva `@csrf` nos formulários `POST` para evitar envios forjados de outros sites (motivo pelo qual testar o `POST` direto pelo `curl` sem o token devolveu o erro `419 Page Expired`), e os cookies, que mantêm no navegador os identificadores necessários entre uma requisição e outra (como `laravel-session` e `XSRF-TOKEN`) para que o servidor reconheça a sessão e o token de segurança do usuário.
@@ -147,46 +148,75 @@ php artisan route:list --except-vendor --method=POST
 
 ## Tarefa 03: `Route::view` e redirecionamento permanente
 
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-// Route::view(endereço, view, dados, status)
-Route::view('/sobre', 'sobre', ['versao' => '2.0'])->name('sobre');
-Route::view('/manutencao', 'manutencao', [], 503);
-Route::permanentRedirect('/catalogo', '/produtos');
+```text
+HTTP/1.1 301 Moved Permanently
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.5.13
+Date: Wed, 09 Dec 2026 00:36:41 GMT
+Location: /produtos
+Content-Type: text/html; charset=utf-8
+Set-Cookie: XSRF-TOKEN=eyJpdiI6IkYyYlNoWkNVWHRveDRKMHFiSm1vSFE9PSIsInZhbHVlIjoiVUZVZllZL0Y3RGRSblB6Q3RtRjhJT094ckN0b042KzRWd2lSemVoOURoRjZhc0pCeFMwTHJiWUI0VU5lN2ZQYTlhcy9FUDYwRURDaEMrZ2FMQUY5WW5ReXZ1dzF3UktmVUpTUFgxVXBNakJ2SjMwaE9TNCtjTWxXZ3JDeG1VbkYiLCJtYWMiOiJlMjMyZjA3Yjc2ZTA2OGE2OGEwOWM1ODExZTM4ODQxOGE2MWM4MjU5MDNlOGI1M2M4OTJhYTFkMWY0ZDBhOWM3IiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:36:41 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6ImtLc3JiMW1vUFdpb1VPeWRyRkdJQmc9PSIsInZhbHVlIjoiSXFKR09uNGZ2LzMvU2c0UGNPenJTS1I0bzJ4YzNtbWlkNCt4RHdMOHBXUVI0d3RIVVlNOHZXcWJYSEpZNWQ2OXlCYSt0ZXNEWTNWOExKbmNKS0lHTlZ0cmxQby82amcvUWdWTjRCdldRQjJudXBVaEdsVCsrMFF2STR5MnllWDUiLCJtYWMiOiIzZTA5ZTBlMWFlYTg2Njg1N2YxZjA1YTk3ZmY0NjliZGMzZWMzNDhiYjliZjY4ZjM5MWVmMTI5YjAxOTQzYmMwIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:36:41 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.5.13
+Cache-Control: no-cache, private
+Date: Wed, 09 Dec 2026 00:36:41 GMT
+Location: /ola/visitante
+Content-Type: text/html; charset=utf-8
+Set-Cookie: XSRF-TOKEN=eyJpdiI6IjdLOFFKb3lDMUdRSVp5WmxFMWdidUE9PSIsInZhbHVlIjoiZStyMVo3MWw3NHpzY0YvcUZGWkhxZXhKRW9KM3JmWHhHN2EyL2IzNWd1NlZtRTRPRWZOZSt0aDQrUUg0Ry9yWXdJdDAyVi9maEkyenU0SEdSTytJSHFyWTR1bFIwMVRRb3JJb2VCZThaV2J1ZFBmRFdua0hGczQrb0gzbnJMRTQiLCJtYWMiOiI5NDM2OThjNzgzOTkwNjAxNmZkMTYxYmE0Yzg0NjBjMDYzYzA1NmI5YTFmN2IyYjdmZmQ1YjY3MmRkOTg4MmVlIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:36:41 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6ImNCcERpalJCdWtEeExTdCtqbHdlNFE9PSIsInZhbHVlIjoiZ1lQdkU1K21Ld3p5QlMwMUtqbk50YVlhclhjbEhPSXM2S3BDcTczRnZBTkVNV1VsUUIrR25ydmZPdDQxdUJCclpvSWRrTkZ6MU9NQWxvam9rbjhQd256cmVQaktFOFA3NUJ0YVFtTGc3WG9NSkc4b1lBWGcyUDduOFRkWGNQNXIiLCJtYWMiOiI2N2I0NzcxMDY4OTg2NGM2ZjU1ZTU0Mzg2ZDkzNzgzYzc5YTJhOTI1ZWE2NzJkYjQ5YzQ2NDE5MDAyY2MxZTg3IiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:36:41 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+
+curl -i http://127.0.0.1:8000/manutencao
+HTTP/1.1 503 Service Unavailable
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.5.13
+Cache-Control: no-cache, private
+Date: Wed, 09 Dec 2026 00:41:37 GMT
+Content-Type: text/html; charset=utf-8
+Set-Cookie: XSRF-TOKEN=eyJpdiI6InVEOFc3Sjl5U3NnRk5GRVNVbFRSVkE9PSIsInZhbHVlIjoiZ1lHNldiYXZleWxEenlNUnM3eFhFbjkxRGNTMlZBMThZbVZ2VStRUld6UHZYQjRGWkJBQlV5R1VEVWRieXpzOS9XUWliV09yY2dsU1NsRS9mSUNndzdpZE5ZNGJpTkZRd3BhdEhsZ1ljQ3owUTFIcGdqZWQ2S2Ria09KZitSd2oiLCJtYWMiOiI2YmVhZTFiZTBmYWE1ZTRmMzU0NTNmNTI0NDVjNTEzOTc2ZmMwNTNmNWQwZDEwOTMxOTgxOTBkMTllODA5ZmM2IiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:41:37 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6IjB2SXNUckhDUkZBZmhuMzdBZjhIM1E9PSIsInZhbHVlIjoiaHA1aFdpYWpsb3RLN3dqekRvMjVhZ2F5enl5VFIwU2UwMC9SRTBWRGkyMC90WEhkK1ZjbHNIMmVmcld4WnpEWTdlV3BtRC9KOWE0cHBERkZYSjlaaTB3dXBBcFZ2UWJIVDRoWHk2R241OURRU3pieWQ0WEU0NHpMRmN5SThBd2MiLCJtYWMiOiI3ZDM2Nzc5YjY5NWJlODhhM2VhOWYyNDVlNTdhZDNkMDhmNDUzOTRiOWI1ZjBkMDYwNjRiMjk0NGU5ODA1ZDlkIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:41:37 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Em manutenção | Feira Digital</title>
+</head>
+<body>
+    <nav>
+    <a href="http://127.0.0.1:8000">Início</a> |
+    <a href="http://127.0.0.1:8000/produtos">Produtos</a> |
+    <a href="http://127.0.0.1:8000/cardapio">Cardápio</a> |
+    <a href="http://127.0.0.1:8000/sobre">Sobre</a> |
+    <a href="http://127.0.0.1:8000/contato">Contato</a> |
+    <a href="http://127.0.0.1:8000/inscricao">Inscrição</a>
+</nav>
+<hr>
+    <main>
+            <h1>Voltamos logo!</h1>
+    <p>O sistema da Feira Digital está passando por manutenção no momento.</p>
+    </main>
+
+    <footer>IFCE Campus Boa Viagem</footer>
+</body>
+</html>
 ```
 
-### Registre no `respostas.md`
-* **a)** `curl.exe -I` de `/catalogo` e de `/inicio` (o 302 do sábado): primeira linha e `Location`. Qual a diferença entre os dois códigos? Por que `/catalogo` merece um 301?
-* **b)** `curl.exe -i` de `/manutencao`: primeira linha e `Content-Type`. O que mudou em relação ao sábado?
-* **c)** Quando usar `Route::view` e quando é preciso um controller?
+* **a)** O código 302 (Found) indica um redirecionamento temporário, avisando ao navegador que o recurso está provisoriamente em outro endereço, o que faz com que ele continue consultando a URL original nas próximas requisições e que os buscadores mantenham o endereço antigo indexado. Já o código 301 (Moved Permanently) indica um redirecionamento permanente, informando aos navegadores e mecanismos de busca que o endereço mudou de vez, permitindo que o navegador guarde o novo destino em cache e que os buscadores substituam a URL antiga pela nova. O endereço /catalogo merece um 301 porque representa uma rota antiga do sistema que foi definitivamente substituída pela nova rota oficial da lista de produtos (/produtos), não fazendo sentido manter o caminho antigo ativo.
+* **b)** Tanto a primeira linha (HTTP/1.1 503 Service Unavailable) quanto o cabeçalho Content-Type (text/html; charset=utf-8) permaneceram iguais aos do sábado, pois o Laravel já envia esse cabeçalho por padrão ao responder texto ou HTML. O que mudou foi o corpo da resposta e a organização da rota: no sábado, /manutencao usava uma closure que devolvia apenas uma string pura (Voltamos logo!), sem estrutura de página; agora, com Route::view('/manutencao', 'manutencao', [], 503), o Laravel entrega uma view Blade completa que estende o layout da aplicação (layouts/app.blade.php), mantendo a estrutura HTML, o menu e o rodapé do sistema mesmo em manutenção e dispensando o uso de closure no routes/web.php.
+* **c)** Deve-se usar Route::view quando a página for estática ou puramente informativa e não exigir processamento de lógica de negócio, consultas a dados dinâmicos, leitura de sessão ou validação de formulários, bastando renderizar uma view diretamente (eventualmente passando apenas um array simples de dados fixos na própria rota, como ocorre em /sobre ou /manutencao). Por outro lado, é preciso usar um controller quando a requisição envolve regras da aplicação, como listar ou filtrar itens, instanciar classes de domínio, ler ou gravar dados na sessão, validar entradas de formulários (POST), tratar erros com abort(404) ou retornar respostas em formatos diferentes conforme a requisição, como HTML ou JSON.
 
 ---
 
 ## Tarefa 04: uma rota, vários verbos
-*Revisa: Aula 05 A04 (405 e 419)*
 
-> **O que é novo nesta tarefa:**  
-> Até agora, cada rota aceitava um verbo só. Aqui, o mesmo endereço mostra o formulário (GET) e recebe o envio (POST), com `Route::match`; e o `Route::any` aceita todos.
+```text
 
-### O que fazer
-1. Uma página de contato `/contato`, com `Route::match(['get', 'post'], ...)`: no GET mostra uma view com formulário (`@csrf`, um campo `mensagem`); no POST valida a mensagem (`required|min:10`) e volta com `back()->with('sucesso', ...)`. Ponha no menu.
-2. Uma rota `/eco` com `Route::any`, que devolve em JSON o verbo usado e os dados recebidos.
-
-### Exemplo com o tema 01 (Feira Digital do Sertão)
-```php
-use Illuminate\Http\Request;
-
-Route::match(['get', 'post'], '/contato', function (Request $request) {
-    if ($request->isMethod('post')) {
-        $request->validate(['mensagem' => 'required|min:10']);
-        return back()->with('sucesso', 'Mensagem recebida!');
-    }
-    return view('contato');
-})->name('contato');
-
-Route::any('/eco', function (Request $request) {
-    return ['verbo' => $request->method(), 'dados' => $request->all()];
-});
 ```
 
 ### Registre no `respostas.md`

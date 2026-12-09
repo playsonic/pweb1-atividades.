@@ -20,4 +20,5 @@
     <p>
         Sistema desenvolvido no âmbito acadêmico do <strong>IFCE — Campus Boa Viagem</strong>.
     </p>
+    <p><strong>Versão do sistema:</strong> {{ $versao }}</p>
 @endsection
