@@ -356,24 +356,47 @@ GET|HEAD   produtos/{produto} ..................................................
 
 ## Tarefa 10: cache, mapa final e perguntas
 
-* **a)** O que aconteceu com a rota nova antes e depois do `route:clear`? Por que não usar o cache durante o desenvolvimento?
-* **b)** O erro do nome repetido. Sem o cache, o Laravel não avisou: para onde o link do menu apontava, e por quê? Por que é bom o cache recusar?
-* **c)** Comparando `rotas-antes.txt` e `rotas-depois.txt`: quantas rotas havia e quantas há? Quantas closures sobraram? O que mudou nos endereços, e o que **não** mudou nos nomes?
-* **d)** As 12 respostas.
+```text
+ php artisan route:cache
 
----
+   LogicException 
+
+  Unable to prepare route [produtos] for serialization. Another route has already been assigned name [produtos.index].
+
+  at vendor/laravel/framework/src/Illuminate/Routing/AbstractRouteCollection.php:257
+    253▕             $route->name($this->generateRouteName());
+    254▕ 
+    255▕             $this->add($route);
+    256▕         } elseif (! is_null($symfonyRoutes->get($name))) {
+  ➜ 257▕             throw new LogicException("Unable to prepare route [{$route->uri}] for serialization. Another route has already been assigned name [{$name}].");
+    258▕         }
+    259▕ 
+    260▕         $symfonyRoutes->add($route->getName(), $route->toSymfonyRoute());
+    261▕ 
+
+      +19 vendor frames 
+
+  20  artisan:16
+      Illuminate\Foundation\Application::handleCommand()
+
+```
+
+* **a)** Com o php artisan route:cache ativo, ao adicionar a rota nova /teste-cache no routes/web.php e acessá-la no navegador, o Laravel retornou 404 Not Found, porque ignorou o routes/web.php e leu apenas o arquivo compilado em bootstrap/cache/routes-v7.php. Depois de rodar php artisan route:clear, o framework voltou a ler o routes/web.php em tempo real e /teste-cache abriu normalmente (200 OK). Por que não usar durante o desenvolvimento: Porque qualquer rota criada, alterada ou removida no código é ignorada enquanto o cache existir, obrigando a limpar o cache a cada edição e causando falsos erros 404 durante os testes.
+* **b)** Sem o cache, o Laravel não exibe erro e sobrescreve a entrada na tabela interna de nomes com a última rota registrada com aquele nome. Como o Route::resource('produtos', ...) estava declarado abaixo de /catalogo no routes/web.php, a definição do resource prevaleceu e o link Produtos no menu continuou apontando para http://127.0.0.1:8000/produtos. É bom o cache recusar porque evita colisões silenciosas de nomes em produção, garantindo que cada rota tenha um identificador único e que o helper route() nunca gere uma URL errada por sobrescrita acidental.
+* **c)** Comparando os dois arquivos, havia 21 rotas e agora há 30 rotas, restando apenas 4 closures (`eco`, `feira`, `status` e `{fallbackPlaceholder}`), já que `/`, `contato`, `manutencao` e `simular` migraram para controllers ou `Route::view`. Nos endereços (URIs), `produtos/criar` mudou para `produtos/create` (com redirecionamentos 301 em `/produtos/novo` e `/produtos/criar`), `produtos/{id}` passou a ser `produtos/{indice}`, `simular/{quantidade}` foi agrupado em `produtos/{indice}/simular/{quantidade?}`, `/contato` passou a aceitar `GET|POST|HEAD` e entraram as rotas de `/admin` (`admin`, `admin/ajuda`, `admin/limpar`), `/barracas` (`barracas` e `barracas/{barraca}`) e os redirecionamentos 301 (`/catalogo` e `/produtos-antigos`). Por outro lado, os nomes das rotas principais (`inicio`, `feira`, `cardapio`, `sobre`, `contato`, `produtos.index`, `produtos.create`, `produtos.store`, `produtos.show`, `produtos.json`, `produtos.categoria`, `produtos.show-json`, `inscricao.create` e `inscricao.store`) não mudaram e permaneceram idênticos, mantendo todos os links com `route('...')` nas views funcionando sem alterações.
+* **d)** As 12 respostas.
 
 ## As 12 perguntas de revisão
 
-1. O que é uma rota, e por que o Laravel usa rotas em vez de deixar a URL acessar os arquivos direto?
-2. O que vai no `routes/web.php`? Por que o projeto novo não tem o `routes/api.php`, e como criá-lo?
-3. Qual a diferença entre `{nome}` e `{nome?}` numa rota? O que mais o parâmetro opcional exige?
-4. Quando usar `Route::view` e quando usar `Route::redirect`? Qual a diferença entre os códigos 302 e 301?
-5. Para que servem o `Route::any` e o `Route::match`? Por que um POST feito pelo `curl` recebe 419?
-6. Por que dar nome às rotas? O que a função `route()` faz?
-7. Por que tirar a lógica da rota e colocar num controller? Como a rota indica qual método chamar?
-8. Como um parâmetro da URL chega ao controller e, depois, à view?
-9. O que fazem o `@extends`, o `@section`, o `@yield` e o `@include`?
-10. O que um grupo de rotas economiza? O que fazem o `Route::controller`, o `prefix` e o `name` num grupo?
-11. O que o `Route::resource` cria? E o comando `make:controller --resource`? Para que servem o `->only` e o `->except`?
-12. Para que servem o `route:cache` e o `route:clear`? Por que não usar o cache durante o desenvolvimento?
+1. O que é uma rota, e por que o Laravel usa rotas em vez de deixar a URL acessar os arquivos direto? Uma rota associa um verbo HTTP e uma URI à ação que deve responder à requisição (controller, view, redirecionamento ou closure). O Laravel centraliza todas as requisições em public/index.php e resolve o destino pelo roteador para garantir segurança (não expõe arquivos internos de código e configuração), organização (desacopla URLs amigáveis da estrutura física de pastas) e controle (permite aplicar validações de parâmetros, middlewares, proteção CSRF e respostas padronizadas de erro).
+2. O que vai no `routes/web.php`? Por que o projeto novo não tem o `routes/api.php`, e como criá-lo? O routes/web.php reúne as rotas da aplicação web acessadas pelo navegador, que utilizam sessão, cookies, mensagens flash e proteção CSRF (web middleware). Nas versões recentes do Laravel (a partir do 11, incluindo o 13), o routes/api.php não vem criado por padrão para manter a instalação inicial enxuta; para criá-lo e habilitar o suporte a APIs stateless, executa-se php artisan install:api.
+3. Qual a diferença entre `{nome}` e `{nome?}` numa rota? O que mais o parâmetro opcional exige? {nome} define um parâmetro obrigatório na URL (se omitido, a rota não casa e retorna 404), enquanto {nome?} define um parâmetro opcional. Além do ? na URI, o parâmetro opcional exige que o argumento correspondente no método do controller ou closure possua um valor padrão (por exemplo, string $nome = 'visitante').
+4. Quando usar `Route::view` e quando usar `Route::redirect`? Qual a diferença entre os códigos 302 e 301? Route::view é usado para páginas estáticas que apenas renderizam um template Blade sem lógica de processamento em controller; Route::redirect (ou permanentRedirect) é usado quando uma URL antiga ou alternativa precisa encaminhar o usuário para outro endereço. O código 302 (Found) indica redirecionamento temporário (não fica em cache permanente no navegador), enquanto o 301 (Moved Permanently) indica mudança definitiva (o navegador guarda o destino em cache e buscadores atualizam a indexação para a nova URL).
+5. Para que servem o `Route::any` e o `Route::match`? Por que um POST feito pelo `curl` recebe 419? Route::any registra uma rota que responde a todos os verbos HTTP (GET, POST, PUT, PATCH, DELETE, OPTIONS), enquanto Route::match(['get', 'post'], ...) restringe a rota apenas aos verbos informados na lista. Um POST feito pelo curl recebe status 419 Page Expired porque o middleware CSRF do grupo web exige um token válido (_token, gerado pelo @csrf nos formulários) vinculado à sessão; sem esse token na requisição, o Laravel bloqueia o envio.
+6. Por que dar nome às rotas? O que a função `route()` faz? Dar nome às rotas desacopla os links das views das URLs literais: se o caminho da URL mudar no routes/web.php, basta preservar o mesmo nome para não quebrar links no sistema. A função route('nome.da.rota', $parametros) recebe o nome registrado da rota (e eventuais parâmetros) e gera automaticamente a URL correspondente.
+7. Por que tirar a lógica da rota e colocar num controller? Como a rota indica qual método chamar? Mover a lógica para controllers deixa o routes/web.php limpo, legível e focado apenas no mapeamento de endereços, além de organizar o código por responsabilidade e permitir o uso otimizado do cache de rotas. A rota indica o método passando um array [ClasseController::class, 'metodo'] (ou apenas 'metodo' dentro de um grupo Route::controller(ClasseController::class)).
+8. Como um parâmetro da URL chega ao controller e, depois, à view? O roteador captura o segmento dinâmico da URL (como {indice} em /produtos/0), injeta o valor como argumento no método do controller (show(int $id)) e o controller envia o dado para o template Blade por meio do array passado no segundo argumento de view('produtos.show', ['id' => $id]), tornando-o acessível como $id na view.
+9. O que fazem o `@extends`, o `@section`, o `@yield` e o `@include`? @extends define qual layout base a view filha herda; @yield marca no layout base o local onde um bloco dinâmico será exibido; @section ... @endsection define na view filha o conteúdo HTML que preencherá o @yield correspondente; e @include insere um fragmento/parcial Blade reutilizável (como menus ou rodapés) dentro de outra view.
+10. O que um grupo de rotas economiza? O que fazem o `Route::controller`, o `prefix` e o `name` num grupo? Um grupo de rotas evita repetir configurações comuns em várias rotas seguidas. Nele, Route::controller(Classe::class) define o controller padrão para todas as rotas do bloco, ->prefix('admin') adiciona um segmento inicial comum a todas as URIs (ex.: /admin/...), e ->name('admin.') concatena um prefixo comum a todos os nomes das rotas internas (ex.: admin.painel).
+11. O que o `Route::resource` cria? E o comando `make:controller --resource`? Para que servem o `->only` e o `->except`? Route::resource cria automaticamente as 7 rotas padrão de um CRUD (index, create, store, show, edit, update e destroy) com URIs, verbos HTTP e nomes padronizados. O comando php artisan make:controller NomeController --resource gera a classe do controller já com esses 7 métodos prontos. ->only([...]) registra apenas as ações listadas (mais curto quando se usa a minoria), enquanto ->except([...]) registra todas exceto as listadas (mais curto quando se usa a maioria).
+12. Para que servem o `route:cache` e o `route:clear`? Por que não usar o cache durante o desenvolvimento? php artisan route:cache compila todas as rotas em um único arquivo otimizado (bootstrap/cache/routes-v7.php) para acelerar o carregamento em produção, enquanto php artisan route:clear apaga esse cache para que o Laravel volte a ler o routes/web.php diretamente. Não se deve usar o cache durante o desenvolvimento porque qualquer rota nova ou alterada no routes/web.php será ignorada até que o cache seja limpo manualmente, provocando falsos erros 404.

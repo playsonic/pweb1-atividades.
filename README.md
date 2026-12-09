@@ -1,6 +1,6 @@
 # Revisão Laravel: código da Feira Digital, etapa por etapa
 
-Programação Web I | IFCE Campus Boa Viagem | Prof. Dr. Renato William Rodrigues de Souza
+Programação Web I | IFCE Campus Boa Viagem | Prof. Dr. Renato William Rodrigues de Souza | Dan Mendes de Souza
 
 Cada pasta `etapa-NN` é **acumulada**: tem todos os arquivos do projeto até aquela
 etapa (só os arquivos que criamos ou mudamos; o resto vem do Laravel). Para
@@ -57,6 +57,43 @@ php artisan route:list --except-vendor
 php artisan route:list --path=admin
 php artisan route:list --name=barracas
 ```
+
+## Tabela de rotas final
+
+Total: **30 rotas** registradas (`php artisan route:list --except-vendor`).
+
+| Verbo(s) | URI | Nome | Ação / Controller |
+|---|---|---|---|
+| GET\|HEAD | `/` | `inicio` | `PaginaController@inicio` |
+| GET\|HEAD | `/admin` | `admin.painel` | `AdminController@painel` |
+| GET\|HEAD | `/admin/ajuda` | `admin.ajuda` | `ViewController` (`view('admin.ajuda')`) |
+| POST | `/admin/limpar` | `admin.limpar` | `AdminController@limpar` |
+| GET\|HEAD | `/barracas` | `barracas.index` | `BarracaController@index` |
+| GET\|HEAD | `/barracas/{barraca}` | `barracas.show` | `BarracaController@show` |
+| GET\|HEAD | `/cardapio` | `cardapio` | `CardapioController@index` |
+| ANY | `/catalogo` | - | `RedirectController` (`301` para `/produtos`) |
+| GET\|POST\|HEAD | `/contato` | `contato` | `PaginaController@contato` |
+| ANY | `/eco` | - | Closure (`routes/web.php`) |
+| GET\|HEAD | `/feira` | `feira` | Closure (`view('feira')`) |
+| ANY | `/inicio` | - | `RedirectController` (`302` para `/ola/visitante`) |
+| GET\|HEAD | `/inscricao` | `inscricao.create` | `InscricaoController@create` |
+| POST | `/inscricao` | `inscricao.store` | `InscricaoController@store` |
+| ANY | `/loja` | - | `RedirectController` (`302` para `/feira`) |
+| GET\|HEAD | `/manutencao` | - | `ViewController` (`view('manutencao')`, `503`) |
+| GET\|HEAD | `/produtos` | `produtos.index` | `ProdutoController@index` |
+| POST | `/produtos` | `produtos.store` | `ProdutoController@store` |
+| ANY | `/produtos-antigos` | - | `RedirectController` (`301` para `/produtos`) |
+| GET\|HEAD | `/produtos/categoria/{categoria}` | `produtos.categoria` | `ProdutoController@categoria` |
+| GET\|HEAD | `/produtos/create` | `produtos.create` | `ProdutoController@create` |
+| ANY | `/produtos/criar` | - | `RedirectController` (`301` para `/produtos/create`) |
+| GET\|HEAD | `/produtos/json` | `produtos.json` | `ProdutoController@json` |
+| ANY | `/produtos/novo` | - | `RedirectController` (`301` para `/produtos/create`) |
+| GET\|HEAD | `/produtos/{id}/json` | `produtos.show-json` | `ProdutoController@showJson` |
+| GET\|HEAD | `/produtos/{indice}` | `produtos.show` | `ProdutoController@show` |
+| GET\|HEAD | `/produtos/{indice}/simular/{quantidade?}` | `produtos.simular` | `ProdutoController@simular` |
+| GET\|HEAD | `/sobre` | `sobre` | `ViewController` (`view('sobre')`) |
+| GET\|HEAD | `/status` | - | Closure (`['status' => 'ok']`) |
+| GET\|HEAD | `{fallbackPlaceholder}` | - | `Route::fallback` (`nao-encontrada`, `404`) |
 
 ## Observações
 
