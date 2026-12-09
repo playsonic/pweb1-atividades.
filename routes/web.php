@@ -5,6 +5,7 @@ use App\Http\Controllers\CardapioController;
 use App\Http\Controllers\InscricaoController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProdutoController;
+use App\Http\Controllers\BarracaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +83,10 @@ Route::prefix('admin')
         Route::post('/limpar', 'limpar')->name('limpar');
         Route::view('/ajuda', 'admin.ajuda')->name('ajuda');
     });
+
+Route::resource('barracas', BarracaController::class)
+    ->except(['create', 'store', 'edit', 'update', 'destroy'])
+    ->whereNumber('barraca');
 
 Route::fallback(function () {
     return response()->view('nao-encontrada', [], 404);

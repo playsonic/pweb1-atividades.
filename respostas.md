@@ -342,23 +342,15 @@ GET|HEAD   produtos/{produto} ..................................................
 
 ## Tarefa 09: um segundo resource, só de leitura
 
-| Nº | Tema | Tarefa 09 | Nº | Tema | Tarefa 09 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | Feira Digital | barracas | 09 | Pousada | hóspedes |
-| 02 | Biblioteca | livros | 10 | Restaurante | mesas |
-| 03 | Clínica Veterinária | veterinários | 11 | Locação de Equip. | clientes |
-| 04 | Apiário | colmeias | 12 | Oficina Mecânica | mecânicos |
-| 05 | Eventos do IFCE | palestrantes | 13 | Farmácia | fornecedores |
-| 06 | Cooperativa de Leite | produtores | 14 | Transporte Escolar | motoristas |
-| 07 | Academia | instrutores | 15 | Doação de Alimentos | instituições |
-| 08 | Estacionamento | vagas | | | |
-
 ```text
+  GET|HEAD       barracas ....................................................................................................................................................................... barracas.index › BarracaController@index
+  GET|HEAD       barracas/{barraca} ............................................................................................................................................................... barracas.show › BarracaController@show
+
 ```
 
 * **a)** `php artisan route:list --name=NOME-DA-ENTIDADE`.
-* **b)** Aqui você usou `except`; na Tarefa 08, `only`. Reescreva cada um com o outro método. Quando cada um fica mais curto?
-* **c)** Acesse `/barracas/create`: qual rota atendeu? (Veja o `route:list`.) Na Aula 05 (A10), o resource tinha as 7 rotas. Por que não deixar as 7 aqui, com os métodos vazios?
+* **b)** Como o Route::resource gera 7 rotas padrão (index, create, store, show, edit, update e destroy), o ->only([...]) fica mais curto quando queremos aproveitar a minoria das rotas (3 ou menos rotas, como em um recurso apenas de leitura com index e show), enquanto o ->except([...]) fica mais curto quando queremos manter a maioria das rotas (4 ou mais) e remover apenas uma pequena parte delas, como excluir somente edit, update e destroy.
+* **c)** AAo acessar /barracas/create (com a restrição numérica ->whereNumber('barraca') ativa na rota barracas.show), a rota que atendeu a requisição foi o Route::fallback (GET|HEAD {fallbackPlaceholder}), exibindo a página personalizada de erro 404 Not Found (nao-encontrada.blade.php), pois a rota barracas.create foi removida pelo ->except e a palavra create não é numérica para casar com barracas/{barraca} (sem o whereNumber, barracas.show capturaria create como parâmetro e dispararia um erro 500 TypeError no show(int $id)). Não se deve deixar as 7 rotas registradas com métodos vazios no controller porque isso expõe endpoints falsos no route:list e quebra o comportamento esperado do HTTP: em vez de informar corretamente 404 Not Found (ou 405 Method Not Allowed em envios POST, PUT e DELETE), a aplicação responderia com status 200 OK e uma página completamente em branco, além de acumular código morto e rotas inativas no sistema.
 
 ---
 
