@@ -216,13 +216,31 @@ Set-Cookie: laravel-session=eyJpdiI6IjB2SXNUckhDUkZBZmhuMzdBZjhIM1E9PSIsInZhbHVl
 ## Tarefa 04: uma rota, vários verbos
 
 ```text
+Terminal (DELETE):
+HTTP/1.1 405 Method Not Allowed
 
+Terminal (POST):
+HTTP/1.1 419 unknown status
+
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.5.13
+Cache-Control: no-cache, private
+Date: Wed, 09 Dec 2026 00:50:59 GMT
+Content-Type: application/json
+Set-Cookie: XSRF-TOKEN=eyJpdiI6Imtxb2NIeHlmSklLVGdFd3R3Z1NBaVE9PSIsInZhbHVlIjoiSytkSUhlbVlOcUNXcGNzSndnTUV0aWd0VEdrTmVGUVdUdjNGN08yZ0xTRnhMYzR0bm10anF3QnNDeUJqZlBvalBjblorSVlybTVhczdYTHNSNDU0NVZSbUNSQktFUEUyTjZydVYxaCt3RU1wTy9lTk9mdUt6U21ZT3dTT3FucGEiLCJtYWMiOiI4NTk5Y2I3ZGQyMWVjMzg2OGNmNmI2OTZlNzQ1ODFjOTgzZGIzMDEwMTlmODZjZDc5OTJjNmYxMTkxYjVkNzQzIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:50:59 GMT; Max-Age=7200; path=/; samesite=lax
+Set-Cookie: laravel-session=eyJpdiI6InlBaUcvU3grYzlMbnRSOHBDQkcxckE9PSIsInZhbHVlIjoiZERSTHFoYk9Hbk5lVUV3SGRIaHpZTW8vOHhIc0JXZ3BtQy92NU1BNHh5dEEveW9sZkQ1cWR3YVU3NzN6eFhpSzVlSXo2UzhVcnV3aUprenA2cUs1V2F1SWtCUEZlOFI2LzQwbnlhdmhzcUFyK0FUUzg5WFdCQ1V5emplRENZWXciLCJtYWMiOiI3NWIxY2JlYmFmZjdmNmFhZDI0M2VlYjRhMDYyZTk0ZWU1OGUwNjIzOTJlMWE2NzVkMjcyY2JjZTk4ODk1YzViIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 02:50:59 GMT; Max-Age=7200; path=/; httponly; samesite=lax
+
+{"verbo":"GET","dados":{"x":"1"}}
+
+Primeira linha de PUT /eco:
+HTTP/1.1 419 unknown status
 ```
 
-### Registre no `respostas.md`
-* **a)** No navegador: o envio vazio e um envio certo no `/contato`. Pelo terminal: `curl.exe -i -X DELETE` e `curl.exe -i -X POST` no `/contato` (primeira linha de cada).
-* **b)** `curl.exe -i "http://127.0.0.1:8000/eco?x=1"` e `curl.exe -i -X PUT http://127.0.0.1:8000/eco`. Se o `any` aceita todos os verbos, por que o PUT não chegou à closure?
-* **c)** Por que o DELETE no `/contato` deu um código e o POST pelo `curl` deu outro?
+* **a)** Navegador (envio vazio): A página permanece em /contato e exibe abaixo do campo a mensagem de erro da validação (The mensagem field is required. ou a tradução configurada). Navegador (envio certo, com 10 ou mais caracteres): O formulário é aceito, a página recarrega e exibe no topo a mensagem Mensagem recebida!..
+* **b)** Mesmo que o Route::any aceite todos os verbos HTTP, o PUT não chegou a executar a closure porque toda rota declarada em routes/web.php passa antes pelo grupo de middleware web. Esse middleware aplica a proteção contra CSRF e exige um token válido para requisições que alteram dados (POST, PUT, PATCH e DELETE). Como o curl não possui sessão nem enviou o token CSRF, a requisição foi barrada na camada de middleware com o código 419.
+* **c)** O DELETE recebeu 405 Method Not Allowed ainda na etapa de roteamento porque a rota /contato foi registrada com Route::match(['get', 'post'], ...), permitindo apenas GET e POST e recusando outros verbos antes mesmo de acionar os middlewares. Já o POST passou pela verificação de verbo do roteador por estar na lista do match, mas foi bloqueado logo em seguida pelo middleware de proteção CSRF do grupo web por não conter o token _token gerado pela diretiva @csrf, resultando no código 419.
 
 **Commit sugerido:** `feat(revisao-t04): cria contato com match e eco com any`
 
